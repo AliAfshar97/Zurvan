@@ -1,5 +1,6 @@
 ﻿using EsbOne.Dto.Response;
 using EsbOne.Repository;
+using EsbOne.Service;
 
 namespace EsbOne.Middleware
 {
@@ -12,7 +13,7 @@ namespace EsbOne.Middleware
             _next = next;
         }
 
-        public async Task Invoke(HttpContext context, EsbDbContext db)
+        public async Task Invoke(HttpContext context, UserService userService)
         {
             var usr = context.User;
             var claim = context.User.Claims;
@@ -30,10 +31,9 @@ namespace EsbOne.Middleware
                 return;
             }
 
-            var apiKey = db.ApiKeys
-                .FirstOrDefault(x => x.Key == key.ToString() && x.IsActive);
+            var user = await userService.GetUserByApiKey(key);
 
-            if (apiKey == null)
+            if (user is null)
             {
                 await context.Response.WriteJsonAsync(
                     403,
@@ -46,7 +46,7 @@ namespace EsbOne.Middleware
                 return;
             }
 
-            context.Items["UserId"] = apiKey.UserId;
+            context.Items["User"] = user;
 
             await _next(context);
         }

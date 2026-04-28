@@ -43,7 +43,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ApiKeys");
+                    b.ToTable("ApiKeys", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Contact", b =>
@@ -80,7 +80,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("Contacts");
+                    b.ToTable("Contacts", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Document", b =>
@@ -120,7 +120,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("Documents");
+                    b.ToTable("Documents", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Header", b =>
@@ -150,7 +150,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceEndpointId");
 
-                    b.ToTable("Headers");
+                    b.ToTable("Headers", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.RefreshToken", b =>
@@ -179,7 +179,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Role", b =>
@@ -201,7 +201,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Service", b =>
@@ -236,7 +236,7 @@ namespace EsbOne.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Services");
+                    b.ToTable("Services", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
@@ -280,10 +280,10 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("ServiceEndpoints");
+                    b.ToTable("ServiceEndpoints", (string)null);
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Subscription", b =>
+            modelBuilder.Entity("EsbOne.Entities.SubscriptionSchema", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -291,23 +291,16 @@ namespace EsbOne.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
+                    b.Property<long>("Count")
+                        .HasColumnType("bigint");
 
-                    b.Property<int>("ServiceId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ServiceId");
-
-                    b.HasIndex("UserId", "ServiceId")
-                        .IsUnique();
-
-                    b.ToTable("Subscriptions");
+                    b.ToTable("SubscriptionSchemas", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.User", b =>
@@ -346,7 +339,44 @@ namespace EsbOne.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.UserSubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Confirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ExpireDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SubscriptionSchemaId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("SubscriptionSchemaId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserSubscriptions", (string)null);
                 });
 
             modelBuilder.Entity("EsbOne.Entities.ApiKey", b =>
@@ -418,7 +448,7 @@ namespace EsbOne.Migrations
                     b.Navigation("Service");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Subscription", b =>
+            modelBuilder.Entity("EsbOne.Entities.UserSubscription", b =>
                 {
                     b.HasOne("EsbOne.Entities.Service", "Service")
                         .WithMany()
@@ -426,15 +456,19 @@ namespace EsbOne.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("EsbOne.Entities.User", "User")
-                        .WithMany("Subscriptions")
-                        .HasForeignKey("UserId")
+                    b.HasOne("EsbOne.Entities.SubscriptionSchema", "SubscriptionSchema")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionSchemaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EsbOne.Entities.User", null)
+                        .WithMany("Subscriptions")
+                        .HasForeignKey("UserId");
+
                     b.Navigation("Service");
 
-                    b.Navigation("User");
+                    b.Navigation("SubscriptionSchema");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Service", b =>

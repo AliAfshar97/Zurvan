@@ -3,6 +3,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using EsbOne.Dto.Response;
+using EsbOne.Service;
 
 namespace EsbOne.Middleware
 {
@@ -15,20 +16,18 @@ namespace EsbOne.Middleware
             _next = next;
         }
 
-        public async Task Invoke(HttpContext context, EsbDbContext db)
+        public async Task Invoke(HttpContext context)
         {
 
-            var userId = (int?)context.Items["UserId"];
+            var user = (User)context.Items["User"]!;
             var service = (Entities.Service?)context.Items["Service"];
 
             if (service!.RequiresSubscription)
             {
-                var hasAccess = db.Subscriptions.Any(s =>
-                    s.UserId == userId &&
-                    s.ServiceId == service.Id &&
-                    s.IsActive);
+                var userSubscription = user.UserSubscriptions.FirstOrDefault(x =>
+                    x.ServiceId == service.Id && x.Active && x.Confirmed && x.ExpireDate > DateTime.Now);
 
-                if (!hasAccess)
+                if (userSubscription is null)
                 {
                     await context.Response.WriteJsonAsync(
                         403,

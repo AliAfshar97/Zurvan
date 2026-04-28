@@ -29,7 +29,7 @@ namespace EsbOne
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
             builder.Services.AddTransient<LoggingHandler>();
-            builder.Services.AddScoped<TokenService>();
+            
             builder.Services.AddDbContext<EsbDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
             builder.Services.AddHttpClient("esb")
@@ -49,6 +49,11 @@ namespace EsbOne
 
             builder.Services.AddScoped<UserRepository>();
             builder.Services.AddScoped<TokenRepository>();
+            builder.Services.AddScoped<TokenService>();
+            builder.Services.AddScoped<UserSubscriptionRepository>();
+            builder.Services.AddScoped<UserSubscriptionService>();
+            builder.Services.AddScoped<UserService>();
+
             builder.Services.Configure<ApiBehaviorOptions>(options =>
             {
                 options.SuppressModelStateInvalidFilter = true;

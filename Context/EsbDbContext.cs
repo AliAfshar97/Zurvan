@@ -12,15 +12,17 @@ public class EsbDbContext : DbContext
     public DbSet<ServiceEndpoint> ServiceEndpoints { get; set; }
     public DbSet<Header> Headers { get; set; }
     public DbSet<Service> Services { get; set; }
-    public DbSet<Subscription> Subscriptions { get; set; }
+    public DbSet<SubscriptionSchema> SubscriptionSchemas { get; set; }
+    //public DbSet<Subscription> Subscriptions { get; set; }
     public DbSet<Document> Documents { get; set; }
     public DbSet<Contact> Contacts { get; set; }
     public DbSet<ApiKey> ApiKeys { get; set; }
+    public DbSet<UserSubscription> UserSubscriptions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Subscription>()
-            .HasIndex(s => new { s.UserId, s.ServiceId })
-            .IsUnique();
+        //modelBuilder.Entity<Subscription>()
+        //    .HasIndex(s => new { s.UserId, s.ServiceId })
+        //    .IsUnique();
     }
 }

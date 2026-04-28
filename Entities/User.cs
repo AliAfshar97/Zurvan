@@ -14,5 +14,5 @@ public class User
     public bool Active { get; set; } = true;
     public ICollection<Role> Roles { get; set; }
     public ICollection<ApiKey> ApiKeys { get; set; }
-    public ICollection<Subscription> Subscriptions { get; set; }
+    public ICollection<UserSubscription> UserSubscriptions { get; set; }
 }

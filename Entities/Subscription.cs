@@ -1,16 +1,16 @@
 ﻿namespace EsbOne.Entities;
 
-public class Subscription
-{
-    public int Id { get; set; }
+//public class Subscription
+//{
+//    public int Id { get; set; }
 
-    public int UserId { get; set; }
-    public bool IsActive { get; set; } = true;
-    public User User { get; set; }
+//    public int UserId { get; set; }
+//    public bool IsActive { get; set; } = true;
+//    public User User { get; set; }
 
-    public int ServiceId { get; set; }
-    public Service Service { get; set; }
-}
+//    public int ServiceId { get; set; }
+//    public Service Service { get; set; }
+//}
 
 
 public class SubscriptionSchema
