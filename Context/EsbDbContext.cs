@@ -1,0 +1,26 @@
+﻿using EsbOne.Entities;
+
+using Microsoft.EntityFrameworkCore;
+
+public class EsbDbContext : DbContext
+{
+    public EsbDbContext(DbContextOptions<EsbDbContext> options) : base(options) { }
+
+    public DbSet<User> Users { get; set; }
+    public DbSet<Role> Roles { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<ServiceEndpoint> ServiceEndpoints { get; set; }
+    public DbSet<Header> Headers { get; set; }
+    public DbSet<Service> Services { get; set; }
+    public DbSet<Subscription> Subscriptions { get; set; }
+    public DbSet<Document> Documents { get; set; }
+    public DbSet<Contact> Contacts { get; set; }
+    public DbSet<ApiKey> ApiKeys { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Subscription>()
+            .HasIndex(s => new { s.UserId, s.ServiceId })
+            .IsUnique();
+    }
+}
