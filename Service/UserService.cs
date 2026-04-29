@@ -28,4 +28,16 @@ public class UserService
         var user = await _userRepository.GetUserByApiKey(key);
         return user;
     }
+
+    public async Task<User?> GetUserById(int id)
+    {
+        var user = await _userRepository.GetUserById(id);
+        return user;
+    }
+
+    public async Task<User?> GetUserByUsername(string username)
+    {
+        var user = await _userRepository.GetUserByUsername(username);
+        return user;
+    }
 }

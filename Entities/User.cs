@@ -12,7 +12,7 @@ public class User
     public string? Tel { get; set; }
     public string? Mobile { get; set; }
     public bool IsActive { get; set; } = true;
-    public ICollection<Role> Roles { get; set; }
+    public ICollection<UserRole> UserRoles { get; set; }
     public ICollection<ApiKey> ApiKeys { get; set; }
     public ICollection<UserSubscription> UserSubscriptions { get; set; }
 }

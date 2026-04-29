@@ -194,12 +194,7 @@ namespace EsbOne.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("UserId")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("UserId");
 
                     b.ToTable("Roles");
                 });
@@ -396,6 +391,29 @@ namespace EsbOne.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("EsbOne.Entities.UserRole", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserRoles");
+                });
+
             modelBuilder.Entity("EsbOne.Entities.UserSubscription", b =>
                 {
                     b.Property<int>("Id")
@@ -484,13 +502,6 @@ namespace EsbOne.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Role", b =>
-                {
-                    b.HasOne("EsbOne.Entities.User", null)
-                        .WithMany("Roles")
-                        .HasForeignKey("UserId");
-                });
-
             modelBuilder.Entity("EsbOne.Entities.Service", b =>
                 {
                     b.HasOne("EsbOne.Entities.ServiceSecurityScheme", "ServiceSecurityScheme")
@@ -520,6 +531,25 @@ namespace EsbOne.Migrations
                         .IsRequired();
 
                     b.Navigation("SecurityScheme");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.UserRole", b =>
+                {
+                    b.HasOne("EsbOne.Entities.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EsbOne.Entities.User", "User")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.UserSubscription", b =>
@@ -563,7 +593,7 @@ namespace EsbOne.Migrations
                 {
                     b.Navigation("ApiKeys");
 
-                    b.Navigation("Roles");
+                    b.Navigation("UserRoles");
 
                     b.Navigation("UserSubscriptions");
                 });

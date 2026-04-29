@@ -7,11 +7,13 @@ using EsbOne.Entities;
 public class DynamicProxyMiddleware
 {
     private readonly RequestDelegate _next;
+    private readonly IWebHostEnvironment _env;
     private readonly HttpClient _httpClient;
 
-    public DynamicProxyMiddleware(RequestDelegate next, IHttpClientFactory factory)
+    public DynamicProxyMiddleware(RequestDelegate next, IHttpClientFactory factory,IWebHostEnvironment env)
     {
         _next = next;
+        _env = env;
         _httpClient = factory.CreateClient("esb");
     }
 
@@ -32,7 +34,7 @@ public class DynamicProxyMiddleware
                 .Skip(2));
 
         var endpoint = service.Endpoints.FirstOrDefault(x =>
-            path.ToLower().Contains(x.Path.ToLower())  &&
+            path.ToLower().Contains(x.Path.ToLower()) &&
             x.HttpMethod.Equals(context.Request.Method, StringComparison.OrdinalIgnoreCase));
 
         if (endpoint is null)
@@ -45,7 +47,7 @@ public class DynamicProxyMiddleware
                     context.TraceIdentifier
                 )
             );
-            
+
             return;
         }
 
@@ -56,6 +58,8 @@ public class DynamicProxyMiddleware
             new HttpMethod(context.Request.Method),
             targetUrl
         );
+
+
 
         // 🔥 forward body (مهم)
         if (context.Request.ContentLength > 0)
@@ -82,6 +86,13 @@ public class DynamicProxyMiddleware
         try
         {
             //_httpClient.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
+            var securityHeaders = (IDictionary<string, string>?)context.Items["securityHeader"];
+            if (securityHeaders is not null)
+                foreach (var item in securityHeaders)
+                    targetRequest.Headers.Add(item.Key, item.Value);
+
+
+
             var response = await _httpClient.SendAsync(targetRequest);
             context.Response.StatusCode = (int)response.StatusCode;
 
@@ -106,11 +117,19 @@ public class DynamicProxyMiddleware
         }
         catch (Exception e)
         {
-            throw;
+            var message = _env.IsDevelopment()
+                ? e.ToString() // 🔥 کل خطا
+                : "Error occurred while forwarding the request to the backend service.";
+
+            await context.Response.WriteJsonAsync(
+                500,
+                ApiResponse<object>.Fail(
+                    500,
+                    message,
+                    context.TraceIdentifier
+                )
+            );
         }
-
-
-
     }
 
     private string BuildUrl(string baseUrl, string path, QueryString query)

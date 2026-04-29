@@ -48,7 +48,7 @@ public class TokenService
         if (id is null)
             return null;
         
-        var token = GenerateToken(username);
+        var token = GenerateToken(username,id.Value);
         var refreshToken = GenerateRefreshToken();
 
         var newEntity = new RefreshToken
@@ -70,7 +70,7 @@ public class TokenService
         };
     }
 
-    private string GenerateToken(string username)
+    private string GenerateToken(string username,int id)
     {
         var credentials = new SigningCredentials(
             new X509SecurityKey(_cert),
@@ -80,6 +80,8 @@ public class TokenService
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, username),
+            new("username", username),
+            new("id", id.ToString()),
             new("scope", "esb"),
             new("route", "dynamic")
         };
@@ -104,7 +106,7 @@ public class TokenService
     {
         //var tokenHash = HashToken(refreshToken);
         var storedToken = _tokenRepository.GetByValue(refreshToken);
-
+        
         if (storedToken == null)
             return null;
 
@@ -115,7 +117,7 @@ public class TokenService
         storedToken.IsRevoked = true;
 
         // 🔥 تولید access token جدید
-        var newAccessToken = GenerateToken(storedToken.User.UserName);
+        var newAccessToken = GenerateToken(storedToken.User.UserName, storedToken.UserId);
 
         // 🔥 تولید refresh token جدید (rotation)
         var newRefreshToken = GenerateRefreshToken();

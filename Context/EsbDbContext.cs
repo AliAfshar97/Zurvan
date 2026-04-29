@@ -20,6 +20,7 @@ public class EsbDbContext : DbContext
     public DbSet<Contact> Contacts { get; set; }
     public DbSet<ApiKey> ApiKeys { get; set; }
     public DbSet<UserSubscription> UserSubscriptions { get; set; }
+    public DbSet<UserRole> UserRoles { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

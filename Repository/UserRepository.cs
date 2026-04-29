@@ -2,6 +2,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 
 using Polly;
 
@@ -34,7 +35,7 @@ namespace EsbOne.Repository
 
         public async Task<User?> GetUserByApiKey(string key)
         {
-            var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.Roles)
+            var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(x => x.ApiKeys.Any(x1 => x1.Key == key && x1.IsActive));
 
             return user;
@@ -43,7 +44,23 @@ namespace EsbOne.Repository
             //var x = await _dbContext.Users.FirstOrDefaultAsync(x => x.UserName == username && x.Password == password);
             //return x?.Id;
         }
-        
+
+        public async Task<User?> GetUserById(int id)
+        {
+            var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            return user;
+        }
+
+        public async Task<User?> GetUserByUsername(string username)
+        {
+            var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
+                .FirstOrDefaultAsync(x => x.UserName == username);
+
+            return user;
+        }
+
 
         private bool fnc1()
         {

@@ -134,6 +134,7 @@ namespace EsbOne
                 esbApp.UseMiddleware<AuthMiddleware>();
                 esbApp.UseMiddleware<ServiceContextMiddleware>();
                 esbApp.UseMiddleware<SubscriptionMiddleware>();
+                esbApp.UseMiddleware<SecurityMiddleware>();
                 esbApp.UseMiddleware<DynamicProxyMiddleware>();
             });
 

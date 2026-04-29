@@ -1,4 +1,5 @@
 ﻿using EsbOne.Dto.Response;
+using EsbOne.Entities;
 using EsbOne.Repository;
 using EsbOne.Service;
 
@@ -15,31 +16,23 @@ namespace EsbOne.Middleware
 
         public async Task Invoke(HttpContext context, UserService userService)
         {
-            var usr = context.User;
-            var claim = context.User.Claims;
+            User? user = null;
+            if (context.User.Identity is { IsAuthenticated: true })
+            {
+                var userid = int.Parse(context.User.Claims.First(x => x.Type == "id").Value);
+                user = await userService.GetUserById(userid);
+            }
+            else if (context.Request.Headers.TryGetValue("X-API-KEY", out var key))
+                user = await userService.GetUserByApiKey(key);
 
-            if (!context.Request.Headers.TryGetValue("X-API-KEY", out var key))
+
+            if (user is null)
             {
                 await context.Response.WriteJsonAsync(
                     401,
                     ApiResponse<object>.Fail(
                         401,
-                        "API Key Missing",
-                        context.TraceIdentifier
-                    )
-                );
-                return;
-            }
-
-            var user = await userService.GetUserByApiKey(key);
-
-            if (user is null)
-            {
-                await context.Response.WriteJsonAsync(
-                    403,
-                    ApiResponse<object>.Fail(
-                        403,
-                        "API Key is Invalid",
+                        "Unauthorized Request",
                         context.TraceIdentifier
                     )
                 );
