@@ -1,5 +1,6 @@
 ﻿using EsbOne.Dto.Response;
 using EsbOne.Entities;
+using EsbOne.Service;
 using Microsoft.EntityFrameworkCore;
 
 public class ServiceContextMiddleware
@@ -11,7 +12,7 @@ public class ServiceContextMiddleware
         _next = next;
     }
 
-    public async Task Invoke(HttpContext context,EsbDbContext dbContext)
+    public async Task Invoke(HttpContext context,ServiceContextService serviceContextService)
     {
         var path = context.Request.Path.Value?.Trim('/');
 
@@ -28,8 +29,7 @@ public class ServiceContextMiddleware
             var serviceName = segments[0];
             var version = segments[1];
 
-            var service =  dbContext.Services.Include(x=>x.Endpoints).FirstOrDefault(x =>
-                x.Name.ToLower() == serviceName.ToLower() && x.Version.ToLower() == version);
+            var service = await serviceContextService.GetServiceByServiceName(serviceName, version);
 
             if (service is null)
             {

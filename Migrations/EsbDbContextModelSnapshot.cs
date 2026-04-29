@@ -43,7 +43,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ApiKeys", (string)null);
+                    b.ToTable("ApiKeys");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Contact", b =>
@@ -80,7 +80,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("Contacts", (string)null);
+                    b.ToTable("Contacts");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Document", b =>
@@ -120,7 +120,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("Documents", (string)null);
+                    b.ToTable("Documents");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Header", b =>
@@ -150,7 +150,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceEndpointId");
 
-                    b.ToTable("Headers", (string)null);
+                    b.ToTable("Headers");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.RefreshToken", b =>
@@ -179,7 +179,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens", (string)null);
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Role", b =>
@@ -201,7 +201,32 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.SecurityScheme", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Handler")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SecuritySchemes");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Service", b =>
@@ -226,6 +251,9 @@ namespace EsbOne.Migrations
                     b.Property<bool>("RequiresSubscription")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("ServiceSecuritySchemeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TargetUrl")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -236,7 +264,9 @@ namespace EsbOne.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Services", (string)null);
+                    b.HasIndex("ServiceSecuritySchemeId");
+
+                    b.ToTable("Services");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
@@ -280,7 +310,31 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("ServiceId");
 
-                    b.ToTable("ServiceEndpoints", (string)null);
+                    b.ToTable("ServiceEndpoints");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.ServiceSecurityScheme", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConfigJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SecuritySchemeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SecuritySchemeId");
+
+                    b.ToTable("ServiceSecuritySchemes");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.SubscriptionSchema", b =>
@@ -300,7 +354,7 @@ namespace EsbOne.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SubscriptionSchemas", (string)null);
+                    b.ToTable("SubscriptionSchemas");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.User", b =>
@@ -311,11 +365,11 @@ namespace EsbOne.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Active")
-                        .HasColumnType("bit");
-
                     b.Property<string>("FullName")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Mobile")
                         .HasColumnType("nvarchar(max)");
@@ -339,7 +393,7 @@ namespace EsbOne.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.UserSubscription", b =>
@@ -376,7 +430,7 @@ namespace EsbOne.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserSubscriptions", (string)null);
+                    b.ToTable("UserSubscriptions");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.ApiKey", b =>
@@ -437,6 +491,15 @@ namespace EsbOne.Migrations
                         .HasForeignKey("UserId");
                 });
 
+            modelBuilder.Entity("EsbOne.Entities.Service", b =>
+                {
+                    b.HasOne("EsbOne.Entities.ServiceSecurityScheme", "ServiceSecurityScheme")
+                        .WithMany()
+                        .HasForeignKey("ServiceSecuritySchemeId");
+
+                    b.Navigation("ServiceSecurityScheme");
+                });
+
             modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
                 {
                     b.HasOne("EsbOne.Entities.Service", "Service")
@@ -446,6 +509,17 @@ namespace EsbOne.Migrations
                         .IsRequired();
 
                     b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.ServiceSecurityScheme", b =>
+                {
+                    b.HasOne("EsbOne.Entities.SecurityScheme", "SecurityScheme")
+                        .WithMany()
+                        .HasForeignKey("SecuritySchemeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SecurityScheme");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.UserSubscription", b =>
@@ -463,7 +537,7 @@ namespace EsbOne.Migrations
                         .IsRequired();
 
                     b.HasOne("EsbOne.Entities.User", null)
-                        .WithMany("Subscriptions")
+                        .WithMany("UserSubscriptions")
                         .HasForeignKey("UserId");
 
                     b.Navigation("Service");
@@ -491,7 +565,7 @@ namespace EsbOne.Migrations
 
                     b.Navigation("Roles");
 
-                    b.Navigation("Subscriptions");
+                    b.Navigation("UserSubscriptions");
                 });
 #pragma warning restore 612, 618
         }

@@ -12,6 +12,8 @@ public class EsbDbContext : DbContext
     public DbSet<ServiceEndpoint> ServiceEndpoints { get; set; }
     public DbSet<Header> Headers { get; set; }
     public DbSet<Service> Services { get; set; }
+    public DbSet<SecurityScheme> SecuritySchemes { get; set; }
+    public DbSet<ServiceSecurityScheme> ServiceSecuritySchemes { get; set; }
     public DbSet<SubscriptionSchema> SubscriptionSchemas { get; set; }
     //public DbSet<Subscription> Subscriptions { get; set; }
     public DbSet<Document> Documents { get; set; }

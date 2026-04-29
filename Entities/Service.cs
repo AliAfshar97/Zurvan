@@ -10,7 +10,7 @@ public class Service
     public string TargetUrl { get; set; }
 
     public bool IsActive { get; set; }
-    
+    public ServiceSecurityScheme? ServiceSecurityScheme { get; set; }
     public bool RequiresSubscription { get; set; } = true;
     public ICollection<ServiceEndpoint> Endpoints { get; set; }
     public ICollection<Document> Document { get; set; }

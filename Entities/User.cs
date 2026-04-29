@@ -11,7 +11,7 @@ public class User
     public string? Organ { get; set; }
     public string? Tel { get; set; }
     public string? Mobile { get; set; }
-    public bool Active { get; set; } = true;
+    public bool IsActive { get; set; } = true;
     public ICollection<Role> Roles { get; set; }
     public ICollection<ApiKey> ApiKeys { get; set; }
     public ICollection<UserSubscription> UserSubscriptions { get; set; }

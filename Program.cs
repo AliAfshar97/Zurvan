@@ -53,6 +53,8 @@ namespace EsbOne
             builder.Services.AddScoped<UserSubscriptionRepository>();
             builder.Services.AddScoped<UserSubscriptionService>();
             builder.Services.AddScoped<UserService>();
+            builder.Services.AddScoped<ServiceContextRepository>();
+            builder.Services.AddScoped<ServiceContextService>();
 
             builder.Services.Configure<ApiBehaviorOptions>(options =>
             {
