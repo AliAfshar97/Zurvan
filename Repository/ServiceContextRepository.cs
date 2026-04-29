@@ -14,7 +14,10 @@ namespace EsbOne.Repository
 
         public async Task<Entities.Service?> GetServiceByServiceName(string serviceName,string version)
         {
-            var service = await _dbContext.Services.Include(x=>x.ServiceSecurityScheme.SecurityScheme).Include(x => x.Endpoints).FirstOrDefaultAsync(x =>
+            var service = await _dbContext.Services.Include(x=>x.ServiceSecurityScheme.SecurityScheme)
+                .Include(x => x.Endpoints)
+                .ThenInclude(endpoint => endpoint.Headers)
+                .FirstOrDefaultAsync(x =>
                 x.Name.ToLower() == serviceName.ToLower() && x.Version.ToLower() == version);
             return service;
         }

@@ -3,12 +3,13 @@ using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
 
 using Azure.Core;
-
+using EsbOne.Config;
 using EsbOne.Dto.Response;
 using EsbOne.Entities;
 using EsbOne.Exceptions;
 using EsbOne.Repository;
 
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EsbOne.Service;
@@ -17,25 +18,24 @@ public class TokenService
 {
     private readonly TokenRepository _tokenRepository;
     private readonly UserRepository _userRepository;
+    private readonly AppSettings _options;
     private readonly X509Certificate2 _cert;
     private readonly string _issuer;
     private readonly string _audience;
     private readonly int _tokenLifetime;
 
-    public TokenService(IConfiguration config, TokenRepository tokenRepository, UserRepository userRepository)
+    public TokenService(IConfiguration config, TokenRepository tokenRepository, UserRepository userRepository, IOptions<AppSettings> options)
     {
         _tokenRepository = tokenRepository;
         _userRepository = userRepository;
-        var tokenSection = config.GetSection("Token");
+        _options = options.Value;
 
-        var certPath = tokenSection["SigningCertificatePfxPath"]
-                       ?? throw new InvalidCertificatePathExceptions();
+        var certPath = _options.Jwt.SigningKey.Path;
+        var certPassword = _options.Jwt.SigningKey.Password;
 
-        var certPassword = tokenSection["SigningCertificatePfxPassword"];
-
-        _issuer = tokenSection["Issuer"]!;
-        _audience = tokenSection["Audience"]!;
-        _tokenLifetime = int.Parse(tokenSection["LifeTime"] ?? "1800");
+        _issuer = _options.Jwt.Issuer;
+        _audience = _options.Jwt.Audience;
+        _tokenLifetime = _options.Jwt.AccessTokenLifetimeSeconds;
         _cert = new X509Certificate2(
             Path.Combine(Directory.GetCurrentDirectory(), certPath),
             certPassword
@@ -66,7 +66,7 @@ public class TokenService
             access_token = token,
             refresh_token = refreshToken,
             //Todo : Fix This
-            expires_in = "1800"
+            expires_in = _tokenLifetime
         };
     }
 
@@ -139,7 +139,7 @@ public class TokenService
             access_token = newAccessToken,
             refresh_token = newRefreshToken,
             //Todo : Fix This
-            expires_in = "1800"
+            expires_in = _tokenLifetime
 
 
         };

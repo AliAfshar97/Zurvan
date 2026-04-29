@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Security.Cryptography.X509Certificates;
 
+using EsbOne.Config;
 using EsbOne.Exceptions;
 using EsbOne.Handler;
 using EsbOne.Middleware;
@@ -11,6 +12,7 @@ using EsbOne.Service;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 using Polly;
@@ -29,7 +31,7 @@ namespace EsbOne
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
             builder.Services.AddTransient<LoggingHandler>();
-            
+
             builder.Services.AddDbContext<EsbDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
             builder.Services.AddHttpClient("esb")
@@ -38,15 +40,18 @@ namespace EsbOne
                 {
                     client.Timeout = TimeSpan.FromSeconds(30);
                     client.DefaultRequestVersion = HttpVersion.Version11;
-                    client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
+                    client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
                 })
                 .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
                 {
-                    SslProtocols = System.Security.Authentication.SslProtocols.Tls13
-                })
-                .AddPolicyHandler(HttpClientPolicy.GetRetryPolicy())
-                .AddPolicyHandler(HttpClientPolicy.GetCircuitBreakerPolicy());
+                    SslProtocols = System.Security.Authentication.SslProtocols.Tls13,
+                    //ServerCertificateCustomValidationCallback =
+                    //    HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+                });
+            //.AddPolicyHandler(HttpClientPolicy.GetRetryPolicy())
+            //.AddPolicyHandler(HttpClientPolicy.GetCircuitBreakerPolicy());
 
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
             builder.Services.AddScoped<UserRepository>();
             builder.Services.AddScoped<TokenRepository>();
             builder.Services.AddScoped<TokenService>();
@@ -56,13 +61,21 @@ namespace EsbOne
             builder.Services.AddScoped<ServiceContextRepository>();
             builder.Services.AddScoped<ServiceContextService>();
 
+
+            builder.Services
+                .AddOptions<AppSettings>()
+                .Bind(builder.Configuration)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
             builder.Services.Configure<ApiBehaviorOptions>(options =>
             {
                 options.SuppressModelStateInvalidFilter = true;
             });
 
-            var signingCertificatePfxPath = builder.Configuration.GetSection("Token")["SigningCertificatePfxPath"];
-            var signingCertificatePfxPassword = builder.Configuration.GetSection("Token")["SigningCertificatePfxPassword"];
+            var jwt = builder.Configuration.GetSection("Jwt").Get<Jwt>();
+            var signingCertificatePfxPath = jwt?.SigningKey.Path;
+            var signingCertificatePfxPassword = jwt?.SigningKey.Password;
 
             if (signingCertificatePfxPath is null)
                 throw new InvalidCertificatePathExceptions();
@@ -78,10 +91,10 @@ namespace EsbOne
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
-                        ValidIssuer = builder.Configuration.GetSection("Token")["Issuer"],
+                        ValidIssuer = jwt?.Issuer,
 
                         ValidateAudience = true,
-                        ValidAudience = builder.Configuration.GetSection("Token")["audience"],
+                        ValidAudience = jwt?.Audience,
 
                         ValidateLifetime = true,
 
@@ -107,15 +120,21 @@ namespace EsbOne
 
                 });
 
+            builder.WebHost.ConfigureKestrel(options =>
+            {
+                options.AddServerHeader = false;
+            });
+
             var app = builder.Build();
+
 
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
-            
-            app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/zorvan") , app =>
+
+            app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/zorvan"), app =>
             {
                 app.UseRouting();
                 app.UseEndpoints(endpoints =>

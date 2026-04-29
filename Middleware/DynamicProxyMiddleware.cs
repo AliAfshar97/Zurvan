@@ -1,19 +1,24 @@
 ﻿using System.Net;
 using System.Text.Json;
 
+using EsbOne.Config;
 using EsbOne.Dto.Response;
 using EsbOne.Entities;
+
+using Microsoft.Extensions.Options;
 
 public class DynamicProxyMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly IWebHostEnvironment _env;
+    private readonly AppSettings _options;
     private readonly HttpClient _httpClient;
 
-    public DynamicProxyMiddleware(RequestDelegate next, IHttpClientFactory factory,IWebHostEnvironment env)
+    public DynamicProxyMiddleware(RequestDelegate next, IHttpClientFactory factory, IWebHostEnvironment env, IOptions<AppSettings> options)
     {
         _next = next;
         _env = env;
+        _options = options.Value;
         _httpClient = factory.CreateClient("esb");
     }
 
@@ -74,10 +79,11 @@ public class DynamicProxyMiddleware
 
             foreach (var header in context.Request.Headers)
             {
-                if (!targetRequest.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray()))
-                {
-                    targetRequest.Content?.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
-                }
+                if (_options.Gateway.Headers.Request.Allowed.Select(x=>x.ToLower()).Contains(header.Key.ToLower()))
+                    if (!targetRequest.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray()))
+                    {
+                        targetRequest.Content?.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+                    }
             }
 
             context.Request.Body.Position = 0;
@@ -85,12 +91,14 @@ public class DynamicProxyMiddleware
 
         try
         {
-            //_httpClient.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
             var securityHeaders = (IDictionary<string, string>?)context.Items["securityHeader"];
             if (securityHeaders is not null)
                 foreach (var item in securityHeaders)
                     targetRequest.Headers.Add(item.Key, item.Value);
 
+            if (endpoint.Headers is not null)
+                foreach (var header in endpoint.Headers)
+                    targetRequest.Content?.Headers.TryAddWithoutValidation(header.Name, header.Value);
 
 
             var response = await _httpClient.SendAsync(targetRequest);
@@ -102,8 +110,24 @@ public class DynamicProxyMiddleware
                     response.Content.Headers.ContentType.ToString();
             }
 
+            foreach (var blockedHeader in _options.Gateway.Headers.Response.Blocked)
+                response.Headers.Remove(blockedHeader);
+            
+            
+
+
             var content = await response.Content.ReadAsStringAsync();
-            var payload = JsonDocument.Parse(content);
+
+            object? payload;
+
+            if (response.Content.Headers.ContentType?.MediaType?.Contains("json") == true)
+            {
+                payload = JsonDocument.Parse(content);
+            }
+            else
+            {
+                payload = content; // 🔥 fallback
+            }
 
             await context.Response.WriteJsonAsync(
                 200,

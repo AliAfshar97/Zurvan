@@ -8,7 +8,7 @@ public class ServiceEndpoint
     public string Path { get; set; }        
     public string HttpMethod { get; set; }  
     public string? Body { get; set; }
-    public ICollection<Header> Headers { get; set; }
+    public ICollection<Header>? Headers { get; set; }
     public int Priority { get; set; }       
     public string Description { get; set; }
     public string RequestBody { get; set; }
