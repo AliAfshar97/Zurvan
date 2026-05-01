@@ -1,7 +1,0 @@
-﻿//429 Too Many Request
-
-
-
-My Task :
-1 - Rate limit
-2 - Logs
