@@ -24,7 +24,7 @@ namespace EsbOne.Entities.Base
 
     public class RequireExpire
     {
-        public DateTime? ExpiresAt { get; set; }
+        public DateTime ExpiresAt { get; set; }
     }
 
     public class RequireAudit

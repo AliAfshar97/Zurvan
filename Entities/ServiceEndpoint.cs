@@ -9,7 +9,8 @@ public class ServiceEndpoint
     public string HttpMethod { get; set; }  
     public string? Body { get; set; }
     public ICollection<Header>? Headers { get; set; }
-    public int Priority { get; set; }       
+    public int Priority { get; set; }
+    public int TimeOut { get; set; } = 0;    
     public string Description { get; set; }
     public string RequestBody { get; set; }
     public string ResponseBody { get; set; }

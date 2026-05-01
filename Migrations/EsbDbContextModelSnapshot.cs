@@ -29,6 +29,9 @@ namespace EsbOne.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -298,6 +301,9 @@ namespace EsbOne.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TimeOut")
                         .HasColumnType("int");
 
                     b.HasKey("Id");

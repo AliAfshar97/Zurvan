@@ -36,7 +36,7 @@ namespace EsbOne.Repository
         public async Task<User?> GetUserByApiKey(string key)
         {
             var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
-                .FirstOrDefaultAsync(x => x.ApiKeys.Any(x1 => x1.Key == key && x1.IsActive));
+                .FirstOrDefaultAsync(x => x.ApiKeys.Any(x1 => x1.Key == key && x1.IsActive && x1.ExpiresAt > DateTime.Now));
 
             return user;
             //var apiKey = db.ApiKeys

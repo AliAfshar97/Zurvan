@@ -2,7 +2,7 @@
 
 namespace EsbOne.Entities
 {
-    public class ApiKey //:RequireExpire
+    public class ApiKey :RequireExpire
     {
         public int Id { get; set; }
 

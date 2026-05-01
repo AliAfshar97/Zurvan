@@ -2,6 +2,7 @@
 using EsbOne.Entities;
 using EsbOne.Repository;
 using EsbOne.Service;
+using NSwag;
 using NUlid;
 
 namespace EsbOne.Middleware
@@ -17,6 +18,27 @@ namespace EsbOne.Middleware
 
         public async Task Invoke(HttpContext context)
         {
+
+            #if true
+            //var url = "https://fakerestapi.azurewebsites.net/swagger/v1/swagger.json";
+            //var parsedUrl = new System.UriBuilder(url);
+            //var document = await OpenApiDocument.FromUrlAsync(url);
+
+            //foreach (var path in document.Paths)
+            //{
+            //    foreach (var operation in path.Value)
+            //    {
+            //        var method = operation.Key.ToString().ToUpper();
+            //        var operationDetails = operation.Value;
+
+            //        Console.WriteLine($"Method: {method}");
+            //        Console.WriteLine($"Path: {path.Key}");
+            //        Console.WriteLine($"Summary: {operationDetails.Summary}");
+            //    }
+            //}
+            #endif
+
+
             var incoming = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
 
             // external (untrusted user-provided correlation)
