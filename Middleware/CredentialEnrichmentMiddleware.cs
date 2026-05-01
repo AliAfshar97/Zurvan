@@ -8,11 +8,11 @@ using System.Text.Json;
 
 namespace EsbOne.Middleware
 {
-    public class SecurityMiddleware
+    public class CredentialEnrichmentMiddleware
     {
         private readonly RequestDelegate _next;
 
-        public SecurityMiddleware(RequestDelegate next)
+        public CredentialEnrichmentMiddleware(RequestDelegate next)
         {
             _next = next;
         }

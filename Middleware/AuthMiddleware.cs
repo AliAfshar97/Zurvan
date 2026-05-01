@@ -2,6 +2,7 @@
 using EsbOne.Entities;
 using EsbOne.Repository;
 using EsbOne.Service;
+using NUlid;
 
 namespace EsbOne.Middleware
 {
@@ -16,6 +17,8 @@ namespace EsbOne.Middleware
 
         public async Task Invoke(HttpContext context, UserService userService)
         {
+            var correlationId = Ulid.NewUlid().ToString();
+
             User? user = null;
             if (context.User.Identity is { IsAuthenticated: true })
             {

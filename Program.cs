@@ -12,154 +12,181 @@ using EsbOne.Service;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-using Polly;
+namespace EsbOne;
 
-using Yarp.ReverseProxy.Transforms;
-
-namespace EsbOne
+public class Program
 {
-    public class Program
+    public static void Main(string[] args)
     {
-        public static void Main(string[] args)
+        var builder = WebApplication.CreateBuilder(args);
+
+        ConfigureServices(builder);
+
+        var app = builder.Build();
+
+        ConfigurePipeline(app);
+
+        app.Run();
+    }
+
+    private static void ConfigureServices(WebApplicationBuilder builder)
+    {
+        var services = builder.Services;
+        var config = builder.Configuration;
+
+        services.AddControllers();
+        services.AddEndpointsApiExplorer();
+        services.AddSwaggerGen();
+
+        services.AddTransient<LoggingHandler>();
+
+        // DbContext
+        services.AddDbContext<EsbDbContext>(options =>
+            options.UseSqlServer(config.GetConnectionString("Default")));
+
+        // Polly HttpClient
+        services.AddHttpClient("esb")
+            .AddHttpMessageHandler<LoggingHandler>()
+            .ConfigureHttpClient(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestVersion = HttpVersion.Version11;
+                client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                SslProtocols = System.Security.Authentication.SslProtocols.Tls13
+            });
+
+        // DI Services
+        services.AddScoped<UserRepository>();
+        services.AddScoped<TokenRepository>();
+        services.AddScoped<TokenService>();
+        services.AddScoped<UserSubscriptionRepository>();
+        services.AddScoped<UserSubscriptionService>();
+        services.AddScoped<UserService>();
+        services.AddScoped<ServiceContextRepository>();
+        services.AddScoped<ServiceContextService>();
+
+        // Options
+        services.AddOptions<AppSettings>()
+            .Bind(config)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // API Behavior
+        services.Configure<ApiBehaviorOptions>(options =>
         {
-            var builder = WebApplication.CreateBuilder(args);
+            options.SuppressModelStateInvalidFilter = true;
+        });
 
-            builder.Services.AddControllers();
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
-            builder.Services.AddTransient<LoggingHandler>();
+        ConfigureJwt(builder);
+        ConfigureAuth(services, config);
+        ConfigureKestrel(builder);
+    }
 
-            builder.Services.AddDbContext<EsbDbContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
-            builder.Services.AddHttpClient("esb")
-                .AddHttpMessageHandler<LoggingHandler>()
-                .ConfigureHttpClient(client =>
-                {
-                    client.Timeout = TimeSpan.FromSeconds(30);
-                    client.DefaultRequestVersion = HttpVersion.Version11;
-                    client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
-                })
-                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-                {
-                    SslProtocols = System.Security.Authentication.SslProtocols.Tls13,
-                    //ServerCertificateCustomValidationCallback =
-                    //    HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
-                });
-            //.AddPolicyHandler(HttpClientPolicy.GetRetryPolicy())
-            //.AddPolicyHandler(HttpClientPolicy.GetCircuitBreakerPolicy());
+    private static void ConfigureJwt(WebApplicationBuilder builder)
+    {
+        var jwt = builder.Configuration.GetSection("Jwt").Get<Jwt>();
 
-            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
-            builder.Services.AddScoped<UserRepository>();
-            builder.Services.AddScoped<TokenRepository>();
-            builder.Services.AddScoped<TokenService>();
-            builder.Services.AddScoped<UserSubscriptionRepository>();
-            builder.Services.AddScoped<UserSubscriptionService>();
-            builder.Services.AddScoped<UserService>();
-            builder.Services.AddScoped<ServiceContextRepository>();
-            builder.Services.AddScoped<ServiceContextService>();
+        if (jwt?.SigningKey?.Path is null)
+            throw new InvalidCertificatePathExceptions();
 
+        var certPath = Path.Combine(Environment.CurrentDirectory, jwt.SigningKey.Path);
+        var cert = new X509Certificate2(certPath, jwt.SigningKey.Password);
 
-            builder.Services
-                .AddOptions<AppSettings>()
-                .Bind(builder.Configuration)
-                .ValidateDataAnnotations()
-                .ValidateOnStart();
-
-            builder.Services.Configure<ApiBehaviorOptions>(options =>
+        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
             {
-                options.SuppressModelStateInvalidFilter = true;
-            });
-
-            var jwt = builder.Configuration.GetSection("Jwt").Get<Jwt>();
-            var signingCertificatePfxPath = jwt?.SigningKey.Path;
-            var signingCertificatePfxPassword = jwt?.SigningKey.Password;
-
-            if (signingCertificatePfxPath is null)
-                throw new InvalidCertificatePathExceptions();
-
-            builder.Services.AddAuthentication("Bearer")
-                .AddJwtBearer("Bearer", options =>
+                options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    var cert = new X509Certificate2(Path.Combine(Environment.CurrentDirectory, signingCertificatePfxPath)
-                        ,
-                        signingCertificatePfxPassword
-                    );
+                    ValidateIssuer = true,
+                    ValidIssuer = jwt.Issuer,
 
-                    options.TokenValidationParameters = new TokenValidationParameters
+                    ValidateAudience = true,
+                    ValidAudience = jwt.Audience,
+
+                    ValidateLifetime = true,
+
+                    ValidateIssuerSigningKey = false,
+                    IssuerSigningKey = new X509SecurityKey(cert),
+
+                    RequireSignedTokens = true
+                };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnAuthenticationFailed = ctx =>
                     {
-                        ValidateIssuer = true,
-                        ValidIssuer = jwt?.Issuer,
-
-                        ValidateAudience = true,
-                        ValidAudience = jwt?.Audience,
-
-                        ValidateLifetime = true,
-
-                        ValidateIssuerSigningKey = false,
-                        IssuerSigningKey = new X509SecurityKey(cert),
-
-                        RequireSignedTokens = true
-                    };
-
-                    options.Events = new JwtBearerEvents
+                        Console.WriteLine("❌ JWT FAIL: " + ctx.Exception.Message);
+                        return Task.CompletedTask;
+                    },
+                    OnTokenValidated = ctx =>
                     {
-                        OnAuthenticationFailed = ctx =>
-                        {
-                            Console.WriteLine("❌ JWT FAIL: " + ctx.Exception.Message);
-                            return Task.CompletedTask;
-                        },
-                        OnTokenValidated = ctx =>
-                        {
-                            Console.WriteLine("✅ JWT OK");
-                            return Task.CompletedTask;
-                        }
-                    };
-
-                });
-
-            builder.WebHost.ConfigureKestrel(options =>
-            {
-                options.AddServerHeader = false;
+                        Console.WriteLine("✅ JWT OK");
+                        return Task.CompletedTask;
+                    }
+                };
             });
+    }
 
-            var app = builder.Build();
+    private static void ConfigureAuth(IServiceCollection services, IConfiguration config)
+    {
+        // Placeholder for future policies / authorization
+    }
 
+    private static void ConfigureKestrel(WebApplicationBuilder builder)
+    {
+        var gateway = builder.Configuration.GetSection("Gateway").Get<Gateway>();
 
-            if (app.Environment.IsDevelopment())
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            options.AddServerHeader = false;
+            options.ListenAnyIP(gateway!.Listener.Port);
+        });
+    }
+
+    private static void ConfigurePipeline(WebApplication app)
+    {
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseSwagger();
+            app.UseSwaggerUI();
+        }
+
+        // =========================
+        // ZORVAN API PIPELINE
+        // =========================
+        app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/zorvan"), zorvan =>
+        {
+            zorvan.UseRouting();
+
+            zorvan.UseEndpoints(endpoints =>
             {
-                app.UseSwagger();
-                app.UseSwaggerUI();
-            }
-
-            app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/zorvan"), app =>
-            {
-                app.UseRouting();
-                app.UseEndpoints(endpoints =>
-                {
-                    endpoints.MapControllers();
-                });
-
+                endpoints.MapControllers();
             });
+        });
 
-            app.MapWhen(ctx => !ctx.Request.Path.StartsWithSegments("/zorvan") &&
-                               !ctx.Request.Path.StartsWithSegments("/swagger"), esbApp =>
+        // =========================
+        // ESB PIPELINE
+        // =========================
+        app.MapWhen(ctx =>
+                !ctx.Request.Path.StartsWithSegments("/zorvan") &&
+                !ctx.Request.Path.StartsWithSegments("/swagger"),
+            esbApp =>
             {
-                app.UseAuthentication();
-                app.UseAuthorization();
+                esbApp.UseAuthentication();
+                esbApp.UseAuthorization();
 
+                esbApp.UseMiddleware<InitiateMiddleware>();
+                esbApp.UseMiddleware<EdgeSecurityMiddleware>();
                 esbApp.UseMiddleware<AuthMiddleware>();
                 esbApp.UseMiddleware<ServiceContextMiddleware>();
                 esbApp.UseMiddleware<SubscriptionMiddleware>();
-                esbApp.UseMiddleware<SecurityMiddleware>();
+                esbApp.UseMiddleware<CredentialEnrichmentMiddleware>();
                 esbApp.UseMiddleware<DynamicProxyMiddleware>();
             });
-
-            //app.UseHttpsRedirection();
-            app.Run();
-        }
-
     }
 }

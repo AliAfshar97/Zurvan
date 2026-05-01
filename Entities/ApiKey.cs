@@ -1,6 +1,8 @@
-﻿namespace EsbOne.Entities
+﻿using EsbOne.Entities.Base;
+
+namespace EsbOne.Entities
 {
-    public class ApiKey
+    public class ApiKey //:RequireExpire
     {
         public int Id { get; set; }
 

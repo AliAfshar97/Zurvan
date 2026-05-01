@@ -37,8 +37,8 @@ public class ServiceContextMiddleware
                     404,
                     ApiResponse<object>.Fail(
                         404,
-                        "Service Not Found",
-                        context.TraceIdentifier
+                        "Service Not Found"
+                        //context.TraceIdentifier
                     )
                 );
                 

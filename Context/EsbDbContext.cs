@@ -1,4 +1,5 @@
 ﻿using EsbOne.Entities;
+using EsbOne.Entities.Base;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -27,5 +28,45 @@ public class EsbDbContext : DbContext
         //modelBuilder.Entity<Subscription>()
         //    .HasIndex(s => new { s.UserId, s.ServiceId })
         //    .IsUnique();
+    }
+
+    public override int SaveChanges()
+    {
+        var entries = ChangeTracker.Entries<RequireAudit>();
+
+        foreach (var entry in entries)
+        {
+            var now = DateTime.UtcNow;
+
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAt = now;
+            }
+
+            if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.UpdatedAt = now;
+            }
+        }
+
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var entries = ChangeTracker.Entries<RequireAudit>();
+        foreach (var entry in entries)
+        {
+            var now = DateTime.UtcNow;
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAt = now;
+            }
+            if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.UpdatedAt = now;
+            }
+        }
+        return base.SaveChangesAsync(cancellationToken);
     }
 }
