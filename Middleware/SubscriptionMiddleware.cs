@@ -19,32 +19,41 @@ namespace EsbOne.Middleware
         public async Task Invoke(HttpContext context)
         {
 
-            var user = (User)context.Items["User"]!;
-            var service = (Entities.Service?)context.Items["Service"];
-
-            if (service!.RequiresSubscription)
+            try
             {
-                var userSubscription = user.UserSubscriptions.FirstOrDefault(x =>
-                    x.ServiceId == service.Id && x.Active && x.Confirmed && x.ExpireDate > DateTime.Now);
+                var user = (User)context.Items["User"]!;
+                var service = (Entities.Service?)context.Items["Service"];
 
-                if (userSubscription is null)
+
+                if (service is { RequiresSubscription: true })
                 {
-                    await context.Response.WriteJsonAsync(
-                        403,
-                        ApiResponse<object>.Fail(
+                    var userSubscription = user.UserSubscriptions.FirstOrDefault(x =>
+                        x.ServiceId == service.Id && x.Active && x.Confirmed && x.ExpireDate > DateTime.Now);
+
+                    if (userSubscription is null)
+                    {
+                        await context.Response.WriteJsonAsync(
                             403,
-                            "Service Not Found",
-                            context.TraceIdentifier
-                        )
-                    );
+                            ApiResponse<object>.Fail(
+                                403,
+                                "Subscription Not Found",
+                                context.TraceIdentifier
+                            )
+                        );
 
-                    return;
+                        return;
+                    }
                 }
+
+                context.Items["TargetUrl"] = service.TargetUrl;
+
+                await _next(context);
             }
-
-            context.Items["TargetUrl"] = service.TargetUrl;
-
-            await _next(context);
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                throw;
+            }
         }
     }
 }

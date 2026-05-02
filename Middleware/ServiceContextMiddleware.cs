@@ -1,6 +1,7 @@
 ﻿using EsbOne.Dto.Response;
 using EsbOne.Entities;
 using EsbOne.Service;
+
 using Microsoft.EntityFrameworkCore;
 
 public class ServiceContextMiddleware
@@ -12,7 +13,7 @@ public class ServiceContextMiddleware
         _next = next;
     }
 
-    public async Task Invoke(HttpContext context,ServiceContextService serviceContextService)
+    public async Task Invoke(HttpContext context, ServiceContextService serviceContextService)
     {
         var path = context.Request.Path.Value?.Trim('/');
 
@@ -38,10 +39,10 @@ public class ServiceContextMiddleware
                     ApiResponse<object>.Fail(
                         404,
                         "Service Not Found"
-                        //context.TraceIdentifier
+                    //context.TraceIdentifier
                     )
                 );
-                
+
                 return;
             }
 
@@ -50,8 +51,21 @@ public class ServiceContextMiddleware
             context.Items["Service"] = service;
 
             // باقی مسیر برای proxy
-                context.Items["RemainingPath"] =
-                    "/" + string.Join("/", segments.Skip(2));
+            context.Items["RemainingPath"] =
+                "/" + string.Join("/", segments.Skip(2));
+        }
+        else
+        {
+            await context.Response.WriteJsonAsync(
+                404,
+                ApiResponse<object>.Fail(
+                    404,
+                    "Invalid Service Address"
+                //context.TraceIdentifier
+                )
+            );
+
+            return;
         }
 
         await _next(context);

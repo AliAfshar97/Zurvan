@@ -33,6 +33,7 @@
         public Listener Listener { get; set; }
         public HeaderPolicy Headers { get; set; }
         public Tracing Tracing { get; set; }
+        public int Timeout { get; set; }
         public List<Route> Routes { get; set; }
     }
 

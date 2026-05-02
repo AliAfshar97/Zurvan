@@ -10,6 +10,7 @@ using EsbOne.Repository;
 using EsbOne.Service;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -26,9 +27,44 @@ public class Program
 
         var app = builder.Build();
 
-        ConfigurePipeline(app);
+        ConfigureBaseAddress(app);
+        ConfigureHealthCheck(app);
+        ConfigurePipelines(app);
 
         app.Run();
+    }
+
+    private static void ConfigureBaseAddress(WebApplication app)
+    {
+        var gateway = app.Configuration.GetSection("Gateway").Get<Gateway>();
+
+        app.Map("/", () => Results.Ok(new
+        {
+            service = gateway!.NodeName,
+            timestamp = DateTime.UtcNow
+        }));
+    }
+    private static void ConfigureHealthCheck(WebApplication app)
+    {
+        var gateway = app.Configuration.GetSection("Gateway").Get<Gateway>();
+
+        app.Map("/health/live", () => Results.Ok("Alive"));
+
+        app.Map("/health/ready", async (EsbDbContext db) =>
+        {
+            var canConnect = await db.Database.CanConnectAsync();
+
+            return canConnect
+                ? Results.Ok(new { status = "Ready" })
+                : Results.StatusCode(503);
+        });
+
+        app.Map("/health", () => Results.Ok(new
+        {
+            status = "Healthy",
+            service = gateway!.NodeName,
+            timestamp = DateTime.UtcNow
+        }));
     }
 
     private static void ConfigureServices(WebApplicationBuilder builder)
@@ -148,7 +184,7 @@ public class Program
         });
     }
 
-    private static void ConfigurePipeline(WebApplication app)
+    private static void ConfigurePipelines(WebApplication app)
     {
         if (app.Environment.IsDevelopment())
         {
@@ -174,12 +210,14 @@ public class Program
         // =========================
         app.MapWhen(ctx =>
                 !ctx.Request.Path.StartsWithSegments("/zorvan") &&
-                !ctx.Request.Path.StartsWithSegments("/swagger"),
+                !ctx.Request.Path.StartsWithSegments("/swagger")&&
+                !ctx.Request.Path.StartsWithSegments("/")&&
+                !ctx.Request.Path.StartsWithSegments("/health"),
             esbApp =>
             {
                 esbApp.UseAuthentication();
                 esbApp.UseAuthorization();
-
+                esbApp.UseMiddleware<GlobalExceptionMiddleware>();
                 esbApp.UseMiddleware<InitiateMiddleware>();
                 esbApp.UseMiddleware<EdgeSecurityMiddleware>();
                 esbApp.UseMiddleware<AuthMiddleware>();
@@ -187,6 +225,7 @@ public class Program
                 esbApp.UseMiddleware<SubscriptionMiddleware>();
                 esbApp.UseMiddleware<CredentialEnrichmentMiddleware>();
                 esbApp.UseMiddleware<DynamicProxyMiddleware>();
+                
             });
     }
 }
