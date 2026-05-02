@@ -1,7 +1,9 @@
-﻿using EsbOne.Dto.Response;
+﻿using EsbOne.Config;
+using EsbOne.Dto.Response;
 using EsbOne.Entities;
 using EsbOne.Repository;
 using EsbOne.Service;
+using Microsoft.Extensions.Options;
 using NSwag;
 using NUlid;
 
@@ -10,10 +12,12 @@ namespace EsbOne.Middleware
     public class InitiateMiddleware
     {
         private readonly RequestDelegate _next;
+        private readonly AppSettings _options;
 
-        public InitiateMiddleware(RequestDelegate next)
+        public InitiateMiddleware(RequestDelegate next,IOptions<AppSettings> options)
         {
             _next = next;
+            _options = options.Value;
         }
 
         public async Task Invoke(HttpContext context)
@@ -39,7 +43,7 @@ namespace EsbOne.Middleware
             #endif
 
 
-            var incoming = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
+            var incoming = context.Request.Headers[_options.Gateway.Tracing.InternalCorrelationHeader].FirstOrDefault();
 
             // external (untrusted user-provided correlation)
             var externalCorrelationId = IsValidCorrelationId(incoming)
@@ -54,12 +58,12 @@ namespace EsbOne.Middleware
             context.Items["ExternalCorrelationId"] = externalCorrelationId;
 
             // response always uses internal (source of truth)
-            context.Response.Headers["X-Correlation-Id"] = internalCorrelationId;
+            context.Response.Headers[_options.Gateway.Tracing.InternalCorrelationHeader] = internalCorrelationId;
 
             // optional: expose external separately for debugging
             if (!string.IsNullOrEmpty(externalCorrelationId))
             {
-                context.Response.Headers["X-External-Correlation-Id"] = externalCorrelationId;
+                context.Response.Headers[_options.Gateway.Tracing.ExternalCorrelationHeader] = externalCorrelationId;
             }
 
             await _next(context);

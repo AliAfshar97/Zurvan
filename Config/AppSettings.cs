@@ -61,7 +61,8 @@
 
     public class Tracing
     {
-        public string CorrelationHeader { get; set; }
+        public string InternalCorrelationHeader { get; set; }
+        public string ExternalCorrelationHeader { get; set; }
         public bool GenerateIfMissing { get; set; }
         public bool LogToResponseHeader { get; set; }
     }

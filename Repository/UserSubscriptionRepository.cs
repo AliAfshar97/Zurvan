@@ -16,9 +16,11 @@ namespace EsbOne.Repository
 
         public async Task<UserSubscription?> GetSubscription(int userId , int serviceId)
         {
-            var userSubscription = _dbContext.Users.Include(x => x.UserSubscriptions).FirstOrDefault(x => x.Id == userId)?
-                .UserSubscriptions.FirstOrDefault(x => x.ServiceId == serviceId);
-            return userSubscription;
+            var userSubscription = 
+                    await _dbContext.Users.Include(x => x.UserSubscriptions).FirstOrDefaultAsync(x => x.Id == userId);
+
+            return userSubscription?.UserSubscriptions.FirstOrDefault(x => x.ServiceId == serviceId);
+            
         }
 
 

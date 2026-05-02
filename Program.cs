@@ -75,7 +75,7 @@ public class Program
         services.AddControllers();
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen();
-
+        services.AddMemoryCache();
         services.AddTransient<LoggingHandler>();
 
         // DbContext
@@ -181,6 +181,11 @@ public class Program
         {
             options.AddServerHeader = false;
             options.ListenAnyIP(gateway!.Listener.Port);
+            options.Limits.MaxConcurrentConnections = 10000;
+            options.Limits.MaxRequestBodySize = 10 * 1024 * 1024;
+            //options.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(1);
+            //options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(30);
+            //options.Limits.Http2.MaxStreamsPerConnection = 100;
         });
     }
 
