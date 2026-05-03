@@ -9,7 +9,6 @@ namespace EsbOne.Entities
         public string Key { get; set; }
 
         public int UserId { get; set; }
-        public User User { get; set; }
 
         public bool IsActive { get; set; }
     }

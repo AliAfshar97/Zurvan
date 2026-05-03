@@ -9,6 +9,7 @@
         public string AllowedHosts { get; set; }
         public Gateway Gateway { get; set; }
         public Jwt Jwt { get; set; }
+        public CacheSettings CacheSettings { get; set; }
     }
 
     public class ConnectionStrings
@@ -86,5 +87,10 @@
         public string Type { get; set; }
         public string Path { get; set; }
         public string Password { get; set; }
+    }
+    public class CacheSettings
+    {
+        public int AbsoluteExpirationMinutes { get; set; }
+        public int SlidingExpirationMinutes { get; set; }
     }
 }

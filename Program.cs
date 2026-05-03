@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Security.Cryptography.X509Certificates;
 
+using EsbOne.Cache;
 using EsbOne.Config;
 using EsbOne.Exceptions;
 using EsbOne.Handler;
@@ -76,6 +77,12 @@ public class Program
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen();
         services.AddMemoryCache();
+        //builder.Services.AddStackExchangeRedisCache(options =>
+        //{
+        //    options.Configuration = "localhost:6379";
+        //    options.InstanceName = "esb:";
+        //});
+        services.AddScoped<MemoryCacheService>();
         services.AddTransient<LoggingHandler>();
 
         // DbContext

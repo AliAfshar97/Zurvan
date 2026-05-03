@@ -1,41 +1,29 @@
-﻿using EsbOne.Repository;
+﻿using EsbOne.Cache;
+using EsbOne.Repository;
 
 using Microsoft.Extensions.Caching.Memory;
 
 namespace EsbOne.Service;
 
-public class ServiceContextService
+public class ServiceContextService(
+    ServiceContextRepository serviceContextRepository,
+    MemoryCacheService memoryCacheService)
 {
-    private readonly ServiceContextRepository _serviceContextRepository;
-    private readonly IMemoryCache _cache;
-
-    public ServiceContextService(
-        ServiceContextRepository serviceContextRepository,
-        IMemoryCache cache)
-    {
-        _serviceContextRepository = serviceContextRepository;
-        _cache = cache;
-    }
-
     public async Task<Entities.Service?> GetServiceByServiceName(string serviceName, string version)
     {
         var cacheKey = $"service:{serviceName}:{version}";
 
-        if (_cache.TryGetValue(cacheKey, out Entities.Service? cachedService))
+        if (memoryCacheService.MemoryCacheTryGet(cacheKey, out Entities.Service? cachedService))
         {
             return cachedService;
         }
 
-        var service = await _serviceContextRepository
+        var service = await serviceContextRepository
             .GetServiceByServiceName(serviceName, version);
 
         if (service != null)
         {
-            _cache.Set(cacheKey, service, new MemoryCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10), // metadata زیاد تغییر نمی‌کنه
-                SlidingExpiration = TimeSpan.FromMinutes(5)
-            });
+            memoryCacheService.MemoryCacheSet(cacheKey, service);
         }
 
         return service;
