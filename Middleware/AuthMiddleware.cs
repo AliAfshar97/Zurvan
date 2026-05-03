@@ -24,9 +24,14 @@ namespace EsbOne.Middleware
             {
                 var userid = int.Parse(context.User.Claims.First(x => x.Type == "id").Value);
                 user = await userService.GetUserById(userid);
+                context.Items["AccessBy"] = "Bearer";
             }
             else if (context.Request.Headers.TryGetValue("X-API-KEY", out var key))
+            {
                 user = await userService.GetUserByApiKey(key);
+                context.Items["AccessBy"] = "ApiKey";
+            }
+                
 
 
             if (user is null)

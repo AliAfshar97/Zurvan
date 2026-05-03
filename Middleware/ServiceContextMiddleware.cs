@@ -46,9 +46,29 @@ public class ServiceContextMiddleware
                 return;
             }
 
+            var endpoint = service.Endpoints.FirstOrDefault(x =>
+                path.ToLower().Contains(x.Path.ToLower()) &&
+                x.HttpMethod.Equals(context.Request.Method, StringComparison.OrdinalIgnoreCase));
+
+            if (endpoint is null)
+            {
+                await context.Response.WriteJsonAsync(
+                    404,
+                    ApiResponse<object>.Fail(
+                        404,
+                        "Endpoint Not Found",
+                        context.TraceIdentifier
+                    )
+                );
+
+                return;
+            }
+
+            context.Items["Endpoint"] = endpoint;
+            context.Items["Service"] = service;
             context.Items["ServiceName"] = serviceName;
             context.Items["Version"] = version;
-            context.Items["Service"] = service;
+            
 
             // باقی مسیر برای proxy
             context.Items["RemainingPath"] =

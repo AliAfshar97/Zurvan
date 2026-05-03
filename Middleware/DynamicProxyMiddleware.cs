@@ -5,6 +5,7 @@ using EsbOne.Config;
 using EsbOne.Dto.Response;
 using EsbOne.Entities;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
 public class DynamicProxyMiddleware
@@ -36,25 +37,9 @@ public class DynamicProxyMiddleware
         var path = string.Join('/',
             context.Request.Path.ToString()
                 .Split('/', StringSplitOptions.RemoveEmptyEntries)
-                .Skip(2));
+        .Skip(2));
 
-        var endpoint = service.Endpoints.FirstOrDefault(x =>
-            path.ToLower().Contains(x.Path.ToLower()) &&
-            x.HttpMethod.Equals(context.Request.Method, StringComparison.OrdinalIgnoreCase));
-
-        if (endpoint is null)
-        {
-            await context.Response.WriteJsonAsync(
-                404,
-                ApiResponse<object>.Fail(
-                    404,
-                    "Endpoint Not Found",
-                    context.TraceIdentifier
-                )
-            );
-
-            return;
-        }
+        var endpoint = (ServiceEndpoint)context.Items["Endpoint"]!;
 
         // 🔥 استاندارد URL سازی
         var targetUrl = BuildUrl(service.TargetUrl, path, context.Request.QueryString);
@@ -79,7 +64,7 @@ public class DynamicProxyMiddleware
 
             foreach (var header in context.Request.Headers)
             {
-                if (_options.Gateway.Headers.Request.Allowed.Select(x=>x.ToLower()).Contains(header.Key.ToLower()))
+                if (_options.Gateway.Headers.Request.Allowed.Select(x => x.ToLower()).Contains(header.Key.ToLower()))
                     if (!targetRequest.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray()))
                     {
                         targetRequest.Content?.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
@@ -112,8 +97,8 @@ public class DynamicProxyMiddleware
 
             foreach (var blockedHeader in _options.Gateway.Headers.Response.Blocked)
                 response.Headers.Remove(blockedHeader);
-            
-            
+
+
 
 
             var content = await response.Content.ReadAsStringAsync();

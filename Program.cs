@@ -16,6 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
+using Serilog;
+
 namespace EsbOne;
 
 public class Program
@@ -26,6 +28,8 @@ public class Program
 
         ConfigureServices(builder);
 
+        ConfigureLogger(builder);
+
         var app = builder.Build();
 
         ConfigureBaseAddress(app);
@@ -33,6 +37,41 @@ public class Program
         ConfigurePipelines(app);
 
         app.Run();
+    }
+
+    private static void ConfigureLogger(WebApplicationBuilder builder)
+    {
+        Log.Logger = new LoggerConfiguration()
+            .ReadFrom.Configuration(builder.Configuration)
+            .Enrich.FromLogContext()
+
+            // =========================
+            // 🟢 API LOGS
+            // =========================
+            .WriteTo.Logger(lc => lc
+                .Filter.ByIncludingOnly("SourceContext = 'RequestLogger'")
+                .WriteTo.Async(a => a.File("logs/api-.log", rollingInterval: RollingInterval.Day))
+            )
+
+            // =========================
+            // 🔴 SECURITY LOGS
+            // =========================
+            .WriteTo.Logger(lc => lc
+                .Filter.ByIncludingOnly("SourceContext = 'SecurityLogger'")
+                .WriteTo.Async(a => a.File("logs/security-.log", rollingInterval: RollingInterval.Day))
+            )
+
+            // =========================
+            // 🔵 TECHNICAL LOGS
+            // =========================
+            .WriteTo.Logger(lc => lc
+                .Filter.ByExcluding("SourceContext = 'RequestLogger' or SourceContext = 'SecurityLogger'")
+                .WriteTo.Async(a => a.File("logs/tech-.log", rollingInterval: RollingInterval.Day))
+            )
+
+            .CreateLogger();
+
+        builder.Host.UseSerilog();
     }
 
     private static void ConfigureBaseAddress(WebApplication app)
@@ -161,16 +200,8 @@ public class Program
 
                 options.Events = new JwtBearerEvents
                 {
-                    OnAuthenticationFailed = ctx =>
-                    {
-                        Console.WriteLine("❌ JWT FAIL: " + ctx.Exception.Message);
-                        return Task.CompletedTask;
-                    },
-                    OnTokenValidated = ctx =>
-                    {
-                        Console.WriteLine("✅ JWT OK");
-                        return Task.CompletedTask;
-                    }
+                    OnAuthenticationFailed = ctx => Task.CompletedTask,
+                    OnTokenValidated = ctx => Task.CompletedTask
                 };
             });
     }
@@ -231,6 +262,7 @@ public class Program
                 esbApp.UseAuthorization();
                 esbApp.UseMiddleware<GlobalExceptionMiddleware>();
                 esbApp.UseMiddleware<InitiateMiddleware>();
+                esbApp.UseMiddleware<RequestLoggingMiddleware>();
                 esbApp.UseMiddleware<EdgeSecurityMiddleware>();
                 esbApp.UseMiddleware<AuthMiddleware>();
                 esbApp.UseMiddleware<ServiceContextMiddleware>();
