@@ -6,11 +6,11 @@
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            Console.WriteLine($"Request: {request.RequestUri}");
+            //Console.WriteLine($"Request: {request.RequestUri}");
 
             var response = await base.SendAsync(request, cancellationToken);
 
-            Console.WriteLine($"Response: {response.StatusCode}");
+            //Console.WriteLine($"Response: {response.StatusCode}");
 
             return response;
         }
