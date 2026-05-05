@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 
 using EsbOne.Cache;
 using EsbOne.Config;
@@ -9,12 +10,14 @@ using EsbOne.Middleware;
 using EsbOne.Policy;
 using EsbOne.Repository;
 using EsbOne.Service;
+using EsbOne.Swagger;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Writers;
 
 using Serilog;
 
@@ -151,6 +154,7 @@ public class Program
         services.AddScoped<UserService>();
         services.AddScoped<ServiceContextRepository>();
         services.AddScoped<ServiceContextService>();
+        services.AddScoped<SwaggerBuilder>();
 
         // Options
         services.AddOptions<AppSettings>()
@@ -232,8 +236,33 @@ public class Program
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
-            app.UseSwaggerUI();
+            app.UseSwaggerUI(
+                c =>
+                {
+                    // Controller Swagger
+                    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Controller APIs");
+
+                    // Dynamic Swagger
+                    c.SwaggerEndpoint("/swagger/dynamic.json", "ESB Dynamic APIs");
+                }
+                );
         }
+
+        app.MapGet("/swagger/dynamic.json", async (SwaggerBuilder builder) =>
+        {
+            var doc = await builder.BuildOpenApi();
+            var stream = new MemoryStream();
+            var writer = new StreamWriter(stream, Encoding.UTF8, leaveOpen: true);
+
+            var jsonWriter = new OpenApiJsonWriter(writer);
+
+            doc.SerializeAsV3(jsonWriter);
+
+            writer.Flush();
+            stream.Position = 0;
+
+            return Results.Stream(stream, "application/json");
+        }).ExcludeFromDescription();
 
         // =========================
         // ZORVAN API PIPELINE
@@ -253,8 +282,8 @@ public class Program
         // =========================
         app.MapWhen(ctx =>
                 !ctx.Request.Path.StartsWithSegments("/zorvan") &&
-                !ctx.Request.Path.StartsWithSegments("/swagger")&&
-                !ctx.Request.Path.StartsWithSegments("/")&&
+                !ctx.Request.Path.StartsWithSegments("/swagger") &&
+                !ctx.Request.Path.StartsWithSegments("/") &&
                 !ctx.Request.Path.StartsWithSegments("/health"),
             esbApp =>
             {
@@ -269,7 +298,7 @@ public class Program
                 esbApp.UseMiddleware<SubscriptionMiddleware>();
                 esbApp.UseMiddleware<CredentialEnrichmentMiddleware>();
                 esbApp.UseMiddleware<DynamicProxyMiddleware>();
-                
+
             });
     }
 }

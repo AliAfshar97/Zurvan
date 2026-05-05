@@ -31,8 +31,6 @@ namespace EsbOne.Middleware
                 user = await userService.GetUserByApiKey(key);
                 context.Items["AccessBy"] = "ApiKey";
             }
-                
-
 
             if (user is null)
             {

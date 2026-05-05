@@ -46,8 +46,9 @@ public class ServiceContextMiddleware
                 return;
             }
 
-            var endpoint = service.Endpoints.FirstOrDefault(x =>
-                path.ToLower().Contains(x.Path.ToLower()) &&
+            var normalizePath = NormalizePath(path.ToLower());
+            var endpoint = service.Operations.FirstOrDefault(x =>
+                x.Path.ToLower().Contains(normalizePath) &&
                 x.HttpMethod.Equals(context.Request.Method, StringComparison.OrdinalIgnoreCase));
 
             if (endpoint is null)
@@ -89,5 +90,37 @@ public class ServiceContextMiddleware
         }
 
         await _next(context);
+    }
+    public string NormalizePath(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath))
+            return fullPath;
+
+        var segments = fullPath
+            .Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .ToList();
+
+        // پیدا کردن شروع از api
+        var apiIndex = segments.FindIndex(x =>
+            x.Equals("api", StringComparison.OrdinalIgnoreCase));
+
+        if (apiIndex == -1)
+            return "/" + string.Join("/", segments); // fallback
+
+        var resultSegments = segments.Skip(apiIndex).ToList();
+
+        // حذف مقدار path param (آخرین سگمنت اگر عدد یا guid بود)
+        if (resultSegments.Count > 0)
+        {
+            var last = resultSegments.Last();
+
+            if (int.TryParse(last, out _) || Guid.TryParse(last, out _))
+            {
+                resultSegments.RemoveAt(resultSegments.Count - 1);
+            }
+        }
+
+        // خروجی با اسلش اول
+        return "/" + string.Join("/", resultSegments);
     }
 }

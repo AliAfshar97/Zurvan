@@ -3,6 +3,8 @@ using EsbOne.Dto.Response;
 using EsbOne.Entities;
 using EsbOne.Repository;
 using EsbOne.Service;
+using EsbOne.Swagger;
+
 using Microsoft.Extensions.Options;
 using NSwag;
 using NUlid;
@@ -22,8 +24,8 @@ namespace EsbOne.Middleware
 
         public async Task Invoke(HttpContext context)
         {
-
-            #if true
+            
+#if true
             //var url = "https://fakerestapi.azurewebsites.net/swagger/v1/swagger.json";
             //var parsedUrl = new System.UriBuilder(url);
             //var document = await OpenApiDocument.FromUrlAsync(url);
@@ -40,7 +42,19 @@ namespace EsbOne.Middleware
             //        Console.WriteLine($"Summary: {operationDetails.Summary}");
             //    }
             //}
-            #endif
+#endif
+
+#if true
+
+
+            //var client = new MetadataExchangeClient(new Uri("https://your-url?wsdl"));
+            //var metadata = client.GetMetadata();
+
+            //foreach (var section in metadata.MetadataSections)
+            //{
+            //    Console.WriteLine(section.Metadata);
+            //}
+#endif
 
 
             var incoming = context.Request.Headers[_options.Gateway.Tracing.InternalCorrelationHeader].FirstOrDefault();

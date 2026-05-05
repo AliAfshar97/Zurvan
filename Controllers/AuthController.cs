@@ -22,6 +22,14 @@ public class AuthController : ControllerBase
     [HttpPost("token")]
     public async Task<IActionResult> Token([FromBody] TokenRequest request)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new
+            {
+                error = "invalid_request",
+                error_description = "Username or Password is required"
+            });
+        }
         var usr = HttpContext.User;
         var auth = HttpContext.Request.Headers["Authorization"].ToString();
         //Todo : BlackList

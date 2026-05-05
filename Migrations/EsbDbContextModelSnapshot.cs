@@ -141,7 +141,7 @@ namespace EsbOne.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("ServiceEndpointId")
+                    b.Property<int?>("OperationId")
                         .HasColumnType("int");
 
                     b.Property<string>("Value")
@@ -150,9 +150,117 @@ namespace EsbOne.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ServiceEndpointId");
+                    b.HasIndex("OperationId");
 
                     b.ToTable("Headers");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.Operation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HttpMethod")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RequestBody")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResponseBody")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TimeOut")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("Operations");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.OperationParameter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DefaultValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Format")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("In")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("OperationId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId");
+
+                    b.ToTable("OperationParameters");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.OperationParameterSchema", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Fomrmat")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("OperationParameterSchema");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.RefreshToken", b =>
@@ -246,7 +354,6 @@ namespace EsbOne.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Protocol")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("RequiresSubscription")
@@ -255,12 +362,14 @@ namespace EsbOne.Migrations
                     b.Property<int?>("ServiceSecuritySchemeId")
                         .HasColumnType("int");
 
+                    b.Property<bool?>("Tag")
+                        .HasColumnType("bit");
+
                     b.Property<string>("TargetUrl")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Type")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Version")
@@ -275,53 +384,6 @@ namespace EsbOne.Migrations
                     b.HasIndex("ServiceSecuritySchemeId");
 
                     b.ToTable("Services");
-                });
-
-            modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Body")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("HttpMethod")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Path")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Priority")
-                        .HasColumnType("int");
-
-                    b.Property<string>("RequestBody")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ResponseBody")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ServiceId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("TimeOut")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ServiceId");
-
-                    b.ToTable("ServiceEndpoints");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.ServiceSecurityScheme", b =>
@@ -469,13 +531,11 @@ namespace EsbOne.Migrations
 
             modelBuilder.Entity("EsbOne.Entities.ApiKey", b =>
                 {
-                    b.HasOne("EsbOne.Entities.User", "User")
+                    b.HasOne("EsbOne.Entities.User", null)
                         .WithMany("ApiKeys")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.Contact", b =>
@@ -502,9 +562,27 @@ namespace EsbOne.Migrations
 
             modelBuilder.Entity("EsbOne.Entities.Header", b =>
                 {
-                    b.HasOne("EsbOne.Entities.ServiceEndpoint", null)
+                    b.HasOne("EsbOne.Entities.Operation", null)
                         .WithMany("Headers")
-                        .HasForeignKey("ServiceEndpointId");
+                        .HasForeignKey("OperationId");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.Operation", b =>
+                {
+                    b.HasOne("EsbOne.Entities.Service", "Service")
+                        .WithMany("Operations")
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("EsbOne.Entities.OperationParameter", b =>
+                {
+                    b.HasOne("EsbOne.Entities.Operation", null)
+                        .WithMany("Parameters")
+                        .HasForeignKey("OperationId");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.RefreshToken", b =>
@@ -525,17 +603,6 @@ namespace EsbOne.Migrations
                         .HasForeignKey("ServiceSecuritySchemeId");
 
                     b.Navigation("ServiceSecurityScheme");
-                });
-
-            modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
-                {
-                    b.HasOne("EsbOne.Entities.Service", "Service")
-                        .WithMany("Endpoints")
-                        .HasForeignKey("ServiceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.ServiceSecurityScheme", b =>
@@ -591,18 +658,20 @@ namespace EsbOne.Migrations
                     b.Navigation("SubscriptionSchema");
                 });
 
+            modelBuilder.Entity("EsbOne.Entities.Operation", b =>
+                {
+                    b.Navigation("Headers");
+
+                    b.Navigation("Parameters");
+                });
+
             modelBuilder.Entity("EsbOne.Entities.Service", b =>
                 {
                     b.Navigation("Contacts");
 
                     b.Navigation("Document");
 
-                    b.Navigation("Endpoints");
-                });
-
-            modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
-                {
-                    b.Navigation("Headers");
+                    b.Navigation("Operations");
                 });
 
             modelBuilder.Entity("EsbOne.Entities.User", b =>

@@ -38,7 +38,7 @@ public class RequestLoggingMiddleware
             var forwarded = context.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? "-";
 
             var endpoint = context.Items.TryGetValue("Endpoint", out var ep)
-                ? ep as ServiceEndpoint
+                ? ep as Operation
                 : null;
 
             var service = context.Items.TryGetValue("Service", out var sv)

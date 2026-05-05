@@ -26,21 +26,13 @@ public class DynamicProxyMiddleware
     public async Task Invoke(HttpContext context)
     {
         var service = (Service?)context.Items["Service"];
-
-        if (service == null)
-        {
-            context.Response.StatusCode = 400;
-            await context.Response.WriteAsync("Service not resolved");
-            return;
-        }
+        var endpoint = (Operation)context.Items["Endpoint"]!;
 
         var path = string.Join('/',
             context.Request.Path.ToString()
                 .Split('/', StringSplitOptions.RemoveEmptyEntries)
         .Skip(2));
-
-        var endpoint = (ServiceEndpoint)context.Items["Endpoint"]!;
-
+        
         // 🔥 استاندارد URL سازی
         var targetUrl = BuildUrl(service.TargetUrl, path, context.Request.QueryString);
 

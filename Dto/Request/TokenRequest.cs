@@ -7,4 +7,5 @@
         public string? Password { get; set; }
         public string? refresh_token { get; set; }
     }
+
 }

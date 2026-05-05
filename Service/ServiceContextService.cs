@@ -28,4 +28,31 @@ public class ServiceContextService(
 
         return service;
     }
+
+    public async Task<IList<Entities.Service>?> GetServices()
+    {
+        var cacheKey = $"service:Services";
+
+        if (memoryCacheService.MemoryCacheTryGet(cacheKey, out IList<Entities.Service>? cachedService))
+        {
+            return cachedService;
+        }
+
+        var service = await serviceContextRepository
+            .GetServices();
+
+        if (service.Any())
+        {
+            memoryCacheService.MemoryCacheSet(cacheKey, service);
+        }
+
+        return service;
+    }
+
+
+    public async Task<Entities.Service> AddService(Entities.Service service)
+    {
+        var result = await serviceContextRepository.AddService(service);
+        return result;
+    }
 }
