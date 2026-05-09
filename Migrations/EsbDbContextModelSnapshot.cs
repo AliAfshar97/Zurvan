@@ -183,6 +183,9 @@ namespace EsbOne.Migrations
                     b.Property<string>("RequestBody")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("RequestType")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ResponseBody")
                         .HasColumnType("nvarchar(max)");
 

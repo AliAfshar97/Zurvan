@@ -1,7 +1,9 @@
-﻿using EsbOne.Service;
+﻿using System.Collections.Concurrent;
+using EsbOne.Service;
 
 using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
+using Newtonsoft.Json;
 
 namespace EsbOne.Swagger
 {
@@ -110,21 +112,22 @@ namespace EsbOne.Swagger
                     }
 
                     // 🔹 Request Body (برای POST/PUT)
-                    if (HasRequestBody(endpoint.HttpMethod))
+                    if (!string.IsNullOrEmpty(endpoint.RequestBody))
                     {
+
+                        var body = JsonConvert.DeserializeObject<RequestBodyDefinition>(endpoint.RequestBody);
+
+                        var schema = MapToOpenApiSchema(body.Schema);
 
                         operation.RequestBody = new OpenApiRequestBody
                         {
-                            Required = true,
+                            Required = body.Required,
                             Content = new Dictionary<string, OpenApiMediaType>
                             {
-                                ["application/json"] = new OpenApiMediaType
+                                [body.ContentType] = new OpenApiMediaType
                                 {
-                                    Schema = new OpenApiSchema
-                                    {
-                                        Type = "object"
-                                    }
-                                },
+                                    Schema = schema
+                                }
                             }
                         };
                     }
@@ -150,6 +153,24 @@ namespace EsbOne.Swagger
 
 
             return doc;
+        }
+
+        private OpenApiSchema MapToOpenApiSchema(SchemaNode node)
+        {
+            if (node == null)
+                return null;
+
+            var schema = new OpenApiSchema
+            {
+                Type = node.Type,
+                Format = node.Format,
+                Properties = node.Properties?
+                    .ToDictionary(
+                        p => p.Key,
+                        p => MapToOpenApiSchema(p.Value))
+            };
+
+            return schema;
         }
 
         // -----------------------------

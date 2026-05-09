@@ -7,8 +7,14 @@ using Microsoft.OpenApi.Models;
 using NSwag;
 using System.Net.Http;
 using Microsoft.AspNetCore.Mvc;
-
+using Newtonsoft.Json;
 using Polly;
+using Newtonsoft.Json.Serialization;
+using System.Reflection;
+using NJsonSchema;
+using OpenApiOperation = NSwag.OpenApiOperation;
+using EsbOne.Swagger;
+using OpenApiSchema = Microsoft.OpenApi.Models.OpenApiSchema;
 
 
 [ApiController]
@@ -79,14 +85,14 @@ public class SwaggerImportController : ControllerBase
             foreach (var operationKvp in path.Value)
             {
                 var method = operationKvp.Key.ToString().ToUpper();
-                var operation = operationKvp.Value;
+                OpenApiOperation? operation = operationKvp.Value;
 
                 var op = new Operation
                 {
                     Path = path.Key,
                     HttpMethod = method,
                     Summary = operation.Summary,
-                    
+
                     //OperationId = operation.OperationId,
                     Parameters = new List<OperationParameter>(),
                     //Responses = new List<OperationResponse>()
@@ -101,7 +107,8 @@ public class SwaggerImportController : ControllerBase
                         parameter.Kind == OpenApiParameterKind.FormData
                        )
                     {
-
+                        //Info : Wtf : Would it be Usefull for me ?
+                        //op.RequestType = JsonConvert.SerializeObject(parameter); ;
                     }
                     else if (parameter.Kind == OpenApiParameterKind.Path ||
                              parameter.Kind == OpenApiParameterKind.Query
@@ -127,15 +134,20 @@ public class SwaggerImportController : ControllerBase
                 // =========================
                 if (operation.RequestBody != null)
                 {
-                    foreach (var content in operation.RequestBody.Content)
-                    {
-                        if (content.Key == "application/json")
-                        {
-                            var schema = content.Value.Schema;
+                    var content = operation.RequestBody.Content.FirstOrDefault();
 
-                            //op.RequestBodyType = schema?.Type;
-                            //op.RequestBodySchema = ExtractSchema(schema);
-                        }
+                    if (content.Value?.Schema != null)
+                    {
+                  
+                        op.RequestBody = JsonConvert.SerializeObject(
+                            new RequestBodyDefinition
+                            {
+                                ContentType = content.Key,
+                                Required = operation.RequestBody.IsRequired,
+                                Description = operation.RequestBody.Description,
+                                
+                                Schema = MapSchema(content.Value.Schema)
+                            });
                     }
                 }
 
@@ -174,6 +186,73 @@ public class SwaggerImportController : ControllerBase
         var result = await _serviceContextService.AddService(service);
         return Ok();
     }
+
+    private SchemaNode MapSchema(JsonSchema schema, HashSet<JsonSchema> visited = null)
+    {
+        if (schema == null)
+            return null;
+
+        visited ??= new HashSet<JsonSchema>();
+
+        // 🔥 جلوگیری از recursion (مهم برای $ref)
+        if (visited.Contains(schema))
+        {
+            return new SchemaNode
+            {
+                Type = "object"
+            };
+        }
+
+        visited.Add(schema);
+
+        var node = new SchemaNode
+        {
+            Type = schema.Type.ToString().ToLower(),
+            Format = schema.Format,
+            Properties = null
+        };
+
+        // =========================
+        // 🔥 Object properties
+        // =========================
+        if (schema.ActualProperties != null && schema.ActualProperties.Any())
+        {
+            node.Properties = schema.ActualProperties.ToDictionary(
+                p => p.Key,
+                p => MapSchema(p.Value, visited)
+            );
+        }
+
+        // =========================
+        // 🔥 Array
+        // =========================
+        if (schema.Item != null)
+        {
+            node.Properties ??= new Dictionary<string, SchemaNode>();
+
+            node.Properties["items"] = MapSchema(schema.Item, visited);
+        }
+
+        // =========================
+        // 🔥 AdditionalProperties (dictionary)
+        // =========================
+        if (schema.AdditionalPropertiesSchema != null)
+        {
+            node.Properties ??= new Dictionary<string, SchemaNode>();
+
+            node.Properties["additionalProperties"] =
+                MapSchema(schema.AdditionalPropertiesSchema, visited);
+        }
+
+        // =========================
+        // 🔥 Reference (خیلی مهم)
+        // =========================
+        if (schema.Reference != null)
+        {
+            return MapSchema(schema.ActualSchema, visited);
+        }
+
+        return node;
+    }
 }
 
-    

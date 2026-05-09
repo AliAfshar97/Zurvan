@@ -13,6 +13,7 @@ public class Operation
     public int TimeOut { get; set; } = 0;    
     public string? Description { get; set; }
     public string? RequestBody { get; set; }
+    public string? RequestType { get; set; }
     public string? ResponseBody { get; set; }
     public string? Summary { get; set; }
     public IList<OperationParameter> Parameters { get; set; }
