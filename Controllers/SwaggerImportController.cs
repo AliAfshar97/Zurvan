@@ -46,10 +46,10 @@ public class SwaggerImportController : ControllerBase
         // 2. parse openapi
 
         var parsedUrl = new System.UriBuilder(request.Url);
-        //var document = await NSwag.OpenApiDocument.FromUrlAsync(request.Url);
-        var document =
-            await NSwag.OpenApiDocument.FromJsonAsync(
-                System.IO.File.ReadAllText("C:\\Users\\a.sharafi\\Desktop\\swagger.json"));
+        var document = await NSwag.OpenApiDocument.FromUrlAsync(request.Url);
+        //var document =
+        //    await NSwag.OpenApiDocument.FromJsonAsync(
+        //        System.IO.File.ReadAllText("C:\\Users\\a.sharafi\\Desktop\\swagger.json"));
 
         foreach (var path in document.Paths)
         {
@@ -138,7 +138,9 @@ public class SwaggerImportController : ControllerBase
 
                     if (content.Value?.Schema != null)
                     {
-                  
+
+
+                        var z = MapSchema(content.Value.Schema);
                         op.RequestBody = JsonConvert.SerializeObject(
                             new RequestBodyDefinition
                             {

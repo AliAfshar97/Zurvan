@@ -46,9 +46,11 @@ public class ServiceContextMiddleware
                 return;
             }
 
-            var normalizePath = NormalizePath(path.ToLower());
+
+            var normalizePath = RemoveFirstTwoSegments(path.ToLower());
+            
             var endpoint = service.Operations.FirstOrDefault(x =>
-                x.Path.ToLower().Contains(normalizePath) &&
+                IsPathMatch(normalizePath, x.Path) &&
                 x.HttpMethod.Equals(context.Request.Method, StringComparison.OrdinalIgnoreCase));
 
             if (endpoint is null)
@@ -122,5 +124,45 @@ public class ServiceContextMiddleware
 
         // خروجی با اسلش اول
         return "/" + string.Join("/", resultSegments);
+    }
+    public string RemoveFirstTwoSegments(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return string.Empty;
+
+        var segments = path
+            .Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .Skip(2); // حذف دو بخش اول
+
+        return "/" + string.Join("/", segments);
+    }
+
+    public bool IsPathMatch(string requestPath, string template)
+    {
+        var reqSegments = requestPath
+            .Trim('/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        var tplSegments = template
+            .Trim('/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        if (reqSegments.Length != tplSegments.Length)
+            return false;
+
+        for (int i = 0; i < reqSegments.Length; i++)
+        {
+            var req = reqSegments[i];
+            var tpl = tplSegments[i];
+
+            // اگر template پارامتری بود → رد شو
+            if (tpl.StartsWith("{") && tpl.EndsWith("}"))
+                continue;
+
+            if (!req.Equals(tpl, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
     }
 }

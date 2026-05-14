@@ -1,4 +1,7 @@
-﻿using EsbOne.Entities;
+﻿using EsbOne.Config;
+using EsbOne.Entities;
+
+using Microsoft.Extensions.Options;
 
 using System;
 using System.Diagnostics;
@@ -8,11 +11,13 @@ namespace EsbOne.Middleware;
 public class RequestLoggingMiddleware
 {
     private readonly RequestDelegate _next;
+    private readonly AppSettings _options;
     private readonly ILogger _logger;
 
-    public RequestLoggingMiddleware(RequestDelegate next, ILoggerFactory factory)
+    public RequestLoggingMiddleware(RequestDelegate next, ILoggerFactory factory,IOptions<AppSettings> options)
     {
         _next = next;
+        _options = options.Value;
         _logger = factory.CreateLogger("RequestLogger"); // 👈 مهم
     }
 
@@ -56,7 +61,10 @@ public class RequestLoggingMiddleware
             if (context.Response.StatusCode == 401)
             {
                 _logger.LogWarning(
-                    "HTTP {IP} {Method} {Path} {Status} {Elapsed}ms {Forwarded}",
+                    "{node} {scheme} {Protocol} {IP} {Method} {Path} {Status} {Elapsed}ms {Forwarded}",
+                    _options.Gateway.NodeName,
+                    context.Request.Scheme,
+                    context.Request.Protocol,
                     ip,
                     context.Request.Method,
                     context.Request.Path,
@@ -69,7 +77,10 @@ public class RequestLoggingMiddleware
             else
             {
                 _logger.LogInformation(
-                    "HTTP {IP} {User} {Service} {version} {Endpoint} {AccessBy} {Method} {Path} {Status} {Elapsed}ms {CID} {ExternalCID} {Forwarded}",
+                    "{node} {scheme} {Protocol} {IP} {User} {Service} {version} {Endpoint} {AccessBy} {Method} {Path} {Status} {Elapsed}ms {CID} {ExternalCID} {Forwarded}",
+                    _options.Gateway.NodeName,
+                    context.Request.Scheme,
+                    context.Request.Protocol,
                     ip,
                     user?.Name ?? "-",
                     service?.Name ?? "-",
