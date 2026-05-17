@@ -1,4 +1,4 @@
-﻿namespace EsbOne.Dto.Response;
+﻿namespace Zorvan.Dto.Response;
 
 public class ApiResponse<T>
 {

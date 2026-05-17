@@ -1,4 +1,4 @@
-﻿namespace EsbOne.Exceptions
+﻿namespace Zorvan.Exceptions
 {
     public class InvalidCertificatePathExceptions : Exception
     {

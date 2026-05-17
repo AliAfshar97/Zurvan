@@ -1,41 +1,42 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
-
-using Azure.Core;
-using EsbOne.Config;
-using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Exceptions;
-using EsbOne.Repository;
-
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Zorvan.Config;
+using Zorvan.Dto.Response;
+using Zorvan.Repository;
+using Zorvan.Security.PasswordHashing;
+using RefreshToken = Zorvan.Entities.RefreshToken;
 
-namespace EsbOne.Service;
+namespace Zorvan.Service;
 
 public class TokenService
 {
     private readonly TokenRepository _tokenRepository;
     private readonly UserRepository _userRepository;
+    private readonly IPasswordHasher _passwordHasher;
     private readonly AppSettings _options;
     private readonly X509Certificate2 _cert;
     private readonly string _issuer;
     private readonly string _audience;
     private readonly int _tokenLifetime;
 
-    public TokenService(IConfiguration config, TokenRepository tokenRepository, UserRepository userRepository, IOptions<AppSettings> options)
+    public TokenService(IConfiguration config, TokenRepository tokenRepository, 
+        UserRepository userRepository, IOptions<AppSettings> options
+        ,IPasswordHasher passwordHasher)
     {
         _tokenRepository = tokenRepository;
         _userRepository = userRepository;
+        _passwordHasher = passwordHasher;
         _options = options.Value;
 
-        var certPath = _options.Jwt.SigningKey.Path;
-        var certPassword = _options.Jwt.SigningKey.Password;
+        var certPath = _options.Security.Jwt.SigningKey.Path;
+        var certPassword = _options.Security.Jwt.SigningKey.Password;
 
-        _issuer = _options.Jwt.Issuer;
-        _audience = _options.Jwt.Audience;
-        _tokenLifetime = _options.Jwt.AccessTokenLifetimeSeconds;
+        _issuer = _options.Security.Jwt.Issuer;
+        _audience = _options.Security.Jwt.Audience;
+        _tokenLifetime = _options.Security.Jwt.AccessTokenLifetimeSeconds;
         _cert = new X509Certificate2(
             Path.Combine(Directory.GetCurrentDirectory(), certPath),
             certPassword
@@ -44,16 +45,20 @@ public class TokenService
 
     public async Task<TokenResponse?> GenerateToken(string username, string password)
     {
-        var id = await _userRepository.GetIdByUsernamePassword(username, password);
-        if (id is null)
+        var user = await _userRepository.GetUserByUsername(username);
+        if (user is null)
+            return null;
+
+        var isValid = _passwordHasher.Verify(password, user.PasswordHash);
+        if (!isValid)
             return null;
         
-        var token = GenerateToken(username,id.Value);
+        var token = GenerateToken(username,user.Id);
         var refreshToken = GenerateRefreshToken();
 
         var newEntity = new RefreshToken
         {
-            UserId = 20,
+            UserId = user.Id,
             Value = refreshToken,
             ExpiresAt = DateTime.UtcNow.AddDays(7),
             IsRevoked = false

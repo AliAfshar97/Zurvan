@@ -1,12 +1,6 @@
-﻿using EsbOne.Entities;
+﻿using System.Text.Json;
 
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using EsbOne.Dto.Response;
-using EsbOne.Service;
-using System.Text.Json;
-
-namespace EsbOne.Middleware
+namespace Zorvan.Middleware
 {
     public class CredentialEnrichmentMiddleware
     {

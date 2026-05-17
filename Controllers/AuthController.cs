@@ -1,12 +1,8 @@
-﻿using EsbOne.Dto.Request;
-using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Service;
+﻿using Microsoft.AspNetCore.Mvc;
+using Zorvan.Dto.Request;
+using Zorvan.Service;
 
-using Microsoft.AspNetCore.Mvc;
-
-using Polly;
-
+namespace Zorvan.Controllers;
 
 [ApiController]
 [Route("zorvan/auth")]

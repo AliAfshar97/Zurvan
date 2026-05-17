@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Zorvan.Context;
 
 #nullable disable
 
@@ -24,7 +25,7 @@ namespace EsbOne.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("EsbOne.Entities.ApiKey", b =>
+            modelBuilder.Entity("Zorvan.Entities.ApiKey", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -49,7 +50,7 @@ namespace EsbOne.Migrations
                     b.ToTable("ApiKeys");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Header", b =>
+            modelBuilder.Entity("Zorvan.Entities.Header", b =>
                 {
                     b.Property<int>("id")
                         .ValueGeneratedOnAdd()
@@ -79,7 +80,7 @@ namespace EsbOne.Migrations
                     b.ToTable("Headers");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Service", b =>
+            modelBuilder.Entity("Zorvan.Entities.Service", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -114,7 +115,7 @@ namespace EsbOne.Migrations
                     b.ToTable("Services");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
+            modelBuilder.Entity("Zorvan.Entities.ServiceEndpoint", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -146,7 +147,7 @@ namespace EsbOne.Migrations
                     b.ToTable("ServiceEndpoints");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Subscription", b =>
+            modelBuilder.Entity("Zorvan.Entities.Subscription", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -170,7 +171,7 @@ namespace EsbOne.Migrations
                     b.ToTable("Subscriptions");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.User", b =>
+            modelBuilder.Entity("Zorvan.Entities.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -190,9 +191,9 @@ namespace EsbOne.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.ApiKey", b =>
+            modelBuilder.Entity("Zorvan.Entities.ApiKey", b =>
                 {
-                    b.HasOne("EsbOne.Entities.User", "User")
+                    b.HasOne("Zorvan.Entities.User", "User")
                         .WithMany("ApiKeys")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -201,16 +202,16 @@ namespace EsbOne.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Header", b =>
+            modelBuilder.Entity("Zorvan.Entities.Header", b =>
                 {
-                    b.HasOne("EsbOne.Entities.ServiceEndpoint", null)
+                    b.HasOne("Zorvan.Entities.ServiceEndpoint", null)
                         .WithMany("Headers")
                         .HasForeignKey("ServiceEndpointId");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
+            modelBuilder.Entity("Zorvan.Entities.ServiceEndpoint", b =>
                 {
-                    b.HasOne("EsbOne.Entities.Service", "Service")
+                    b.HasOne("Zorvan.Entities.Service", "Service")
                         .WithMany("Endpoints")
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -219,15 +220,15 @@ namespace EsbOne.Migrations
                     b.Navigation("Service");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Subscription", b =>
+            modelBuilder.Entity("Zorvan.Entities.Subscription", b =>
                 {
-                    b.HasOne("EsbOne.Entities.Service", "Service")
+                    b.HasOne("Zorvan.Entities.Service", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("EsbOne.Entities.User", "User")
+                    b.HasOne("Zorvan.Entities.User", "User")
                         .WithMany("Subscriptions")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -238,17 +239,17 @@ namespace EsbOne.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.Service", b =>
+            modelBuilder.Entity("Zorvan.Entities.Service", b =>
                 {
                     b.Navigation("Endpoints");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.ServiceEndpoint", b =>
+            modelBuilder.Entity("Zorvan.Entities.ServiceEndpoint", b =>
                 {
                     b.Navigation("Headers");
                 });
 
-            modelBuilder.Entity("EsbOne.Entities.User", b =>
+            modelBuilder.Entity("Zorvan.Entities.User", b =>
                 {
                     b.Navigation("ApiKeys");
 

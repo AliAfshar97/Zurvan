@@ -1,21 +1,15 @@
-﻿using EsbOne.Dto.Request;
-using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Service;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.OpenApi.Models;
-using NSwag;
-using System.Net.Http;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
-using Polly;
-using Newtonsoft.Json.Serialization;
-using System.Reflection;
 using NJsonSchema;
+using NSwag;
+using Zorvan.Dto.Request;
+using Zorvan.Entities;
+using Zorvan.Service;
+using Zorvan.Swagger;
 using OpenApiOperation = NSwag.OpenApiOperation;
-using EsbOne.Swagger;
-using OpenApiSchema = Microsoft.OpenApi.Models.OpenApiSchema;
 
+
+namespace Zorvan.Controllers;
 
 [ApiController]
 [Route("zorvan/swagger-import")]
@@ -67,7 +61,7 @@ public class SwaggerImportController : ControllerBase
 
 
         // 🔥 Create Service
-        var service = new Service
+        var service = new Entities.Service
         {
             Name = request.Name,
             Version = request.Version,
@@ -257,4 +251,3 @@ public class SwaggerImportController : ControllerBase
         return node;
     }
 }
-

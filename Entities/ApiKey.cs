@@ -1,6 +1,6 @@
-﻿using EsbOne.Entities.Base;
+﻿using Zorvan.Entities.Base;
 
-namespace EsbOne.Entities
+namespace Zorvan.Entities
 {
     public class ApiKey :RequireExpire
     {

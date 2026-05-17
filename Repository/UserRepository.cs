@@ -1,12 +1,8 @@
-﻿using EsbOne.Entities;
+﻿using Microsoft.EntityFrameworkCore;
+using Zorvan.Context;
+using Zorvan.Entities;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
-
-using Polly;
-
-namespace EsbOne.Repository
+namespace Zorvan.Repository
 {
     public class UserRepository
     {
@@ -16,20 +12,20 @@ namespace EsbOne.Repository
             _dbContext = dbContext;
         }
 
-        public bool UserIsValid(string username, string password)
+        public bool UserIsValid(string username, string passwordHash)
         {
             if (fnc1() && fnc2())
             {
 
             }
 
-            return  _dbContext.Users.Any(x => x.UserName == username && x.Password == password);
+            return  _dbContext.Users.Any(x => x.UserName == username && x.PasswordHash == passwordHash);
 
         }
 
-        public async Task<int?> GetIdByUsernamePassword(string username, string password)
+        public async Task<int?> GetIdByUsernamePassword(string username, string passwordHash)
         {
-            var x= await _dbContext.Users.FirstOrDefaultAsync(x => x.UserName == username && x.Password == password);
+            var x= await _dbContext.Users.FirstOrDefaultAsync(x => x.UserName == username && x.PasswordHash == passwordHash);
             return x?.Id;
         }
 

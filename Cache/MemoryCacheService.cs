@@ -1,11 +1,8 @@
-﻿using EsbOne.Config;
-using EsbOne.Entities;
-
-using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Caching.Memory;
+﻿using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using Zorvan.Config;
 
-namespace EsbOne.Cache
+namespace Zorvan.Cache
 {
     public class MemoryCacheService
     {
@@ -35,8 +32,8 @@ namespace EsbOne.Cache
         {
             _cache.Set(cacheKey, data, new MemoryCacheEntryOptions
             {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(_appSettings.CacheSettings.AbsoluteExpirationMinutes),
-                SlidingExpiration = TimeSpan.FromSeconds(_appSettings.CacheSettings.SlidingExpirationMinutes)
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(_appSettings.CacheSetting.AbsoluteExpirationSeconds),
+                SlidingExpiration = TimeSpan.FromSeconds(_appSettings.CacheSetting.SlidingExpirationSeconds)
             });
         }
     }

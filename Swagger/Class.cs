@@ -1,4 +1,4 @@
-﻿namespace EsbOne.Swagger
+﻿namespace Zorvan.Swagger
 {
     public class RequestBodyDefinition
     {

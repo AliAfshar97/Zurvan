@@ -1,6 +1,7 @@
-﻿using EsbOne.Dto.Response;
+﻿using System.Text.Json;
+using Zorvan.Dto.Response;
 
-using System.Text.Json;
+namespace Zorvan.Extensions;
 
 public static class HttpResponseExtensions
 {

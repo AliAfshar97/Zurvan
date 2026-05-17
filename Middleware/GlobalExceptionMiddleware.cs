@@ -1,6 +1,7 @@
-﻿using EsbOne.Dto.Response;
+﻿using Zorvan.Dto.Response;
+using Zorvan.Extensions;
 
-namespace EsbOne.Middleware;
+namespace Zorvan.Middleware;
 
 public class GlobalExceptionMiddleware
 {

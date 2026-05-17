@@ -1,11 +1,8 @@
-﻿using EsbOne.Entities;
+﻿using Zorvan.Dto.Response;
+using Zorvan.Entities;
+using Zorvan.Extensions;
 
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using EsbOne.Dto.Response;
-using EsbOne.Service;
-
-namespace EsbOne.Middleware
+namespace Zorvan.Middleware
 {
     public class SubscriptionMiddleware
     {

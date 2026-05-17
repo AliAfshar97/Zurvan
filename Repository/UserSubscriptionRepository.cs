@@ -1,9 +1,8 @@
-﻿using EsbOne.Entities;
+﻿using Microsoft.EntityFrameworkCore;
+using Zorvan.Context;
+using Zorvan.Entities;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
-
-namespace EsbOne.Repository
+namespace Zorvan.Repository
 {
     public class UserSubscriptionRepository
     {

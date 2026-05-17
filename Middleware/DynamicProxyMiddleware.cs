@@ -1,12 +1,11 @@
-﻿using System.Net;
-using System.Text.Json;
-
-using EsbOne.Config;
-using EsbOne.Dto.Response;
-using EsbOne.Entities;
-
-using Microsoft.AspNetCore.Http;
+﻿using System.Text.Json;
 using Microsoft.Extensions.Options;
+using Zorvan.Config;
+using Zorvan.Dto.Response;
+using Zorvan.Entities;
+using Zorvan.Extensions;
+
+namespace Zorvan.Middleware;
 
 public class DynamicProxyMiddleware
 {
@@ -25,13 +24,13 @@ public class DynamicProxyMiddleware
 
     public async Task Invoke(HttpContext context)
     {
-        var service = (Service?)context.Items["Service"];
+        var service = (Entities.Service?)context.Items["Service"];
         var endpoint = (Operation)context.Items["Endpoint"]!;
 
         var path = string.Join('/',
             context.Request.Path.ToString()
                 .Split('/', StringSplitOptions.RemoveEmptyEntries)
-        .Skip(2));
+                .Skip(2));
         
         // 🔥 استاندارد URL سازی
         var targetUrl = BuildUrl(service.TargetUrl, path, context.Request.QueryString);

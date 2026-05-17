@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace EsbOne.Entities;
+﻿namespace Zorvan.Entities;
 
 public class OperationParameterSchema
 {

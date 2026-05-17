@@ -1,11 +1,8 @@
-﻿using System.Collections.Concurrent;
-using EsbOne.Service;
-
-using Microsoft.OpenApi.Any;
-using Microsoft.OpenApi.Models;
+﻿using Microsoft.OpenApi.Models;
 using Newtonsoft.Json;
+using Zorvan.Service;
 
-namespace EsbOne.Swagger
+namespace Zorvan.Swagger
 {
     public class SwaggerBuilder
     {

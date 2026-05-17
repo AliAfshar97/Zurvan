@@ -1,12 +1,9 @@
-﻿using EsbOne.Config;
-using EsbOne.Entities;
-
+﻿using System.Diagnostics;
 using Microsoft.Extensions.Options;
+using Zorvan.Config;
+using Zorvan.Entities;
 
-using System;
-using System.Diagnostics;
-
-namespace EsbOne.Middleware;
+namespace Zorvan.Middleware;
 
 public class RequestLoggingMiddleware
 {

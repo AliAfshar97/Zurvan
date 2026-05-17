@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace EsbOne.Entities.Base
+namespace Zorvan.Entities.Base
 {
 
     public class RequireUserSecurity

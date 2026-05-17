@@ -1,8 +1,7 @@
-﻿using EsbOne.Entities;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
+﻿using Microsoft.EntityFrameworkCore;
+using Zorvan.Context;
 
-namespace EsbOne.Repository
+namespace Zorvan.Repository
 {
     public class ServiceContextRepository
     {

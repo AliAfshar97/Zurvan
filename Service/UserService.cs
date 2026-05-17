@@ -1,23 +1,8 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography.X509Certificates;
+﻿using Zorvan.Cache;
+using Zorvan.Entities;
+using Zorvan.Repository;
 
-using Azure.Core;
-
-using EsbOne.Cache;
-using EsbOne.Config;
-using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Exceptions;
-using EsbOne.Repository;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-
-namespace EsbOne.Service;
+namespace Zorvan.Service;
 
 public class UserService
 {

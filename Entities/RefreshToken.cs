@@ -1,4 +1,4 @@
-﻿namespace EsbOne.Entities;
+﻿namespace Zorvan.Entities;
 
 public class RefreshToken
 {

@@ -1,9 +1,6 @@
-﻿using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Repository;
-using EsbOne.Service;
+﻿using Zorvan.Service;
 
-namespace EsbOne.Middleware
+namespace Zorvan.Middleware
 {
     public class EdgeSecurityMiddleware
     {

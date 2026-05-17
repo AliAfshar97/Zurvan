@@ -1,8 +1,8 @@
-﻿using EsbOne.Entities;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
+﻿using Microsoft.EntityFrameworkCore;
+using Zorvan.Context;
+using Zorvan.Entities;
 
-namespace EsbOne.Repository
+namespace Zorvan.Repository
 {
     public class TokenRepository
     {

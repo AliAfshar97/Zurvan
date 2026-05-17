@@ -1,15 +1,8 @@
-﻿using EsbOne.Config;
-using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Repository;
-using EsbOne.Service;
-using EsbOne.Swagger;
-
-using Microsoft.Extensions.Options;
-using NSwag;
+﻿using Microsoft.Extensions.Options;
 using NUlid;
+using Zorvan.Config;
 
-namespace EsbOne.Middleware
+namespace Zorvan.Middleware
 {
     public class InitiateMiddleware
     {

@@ -1,18 +1,7 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography.X509Certificates;
+﻿using Zorvan.Entities;
+using Zorvan.Repository;
 
-using Azure.Core;
-
-using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Exceptions;
-using EsbOne.Repository;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-
-namespace EsbOne.Service;
+namespace Zorvan.Service;
 
 public class UserSubscriptionService
 {

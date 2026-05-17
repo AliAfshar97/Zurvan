@@ -1,10 +1,10 @@
-﻿using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Repository;
-using EsbOne.Service;
-using NUlid;
+﻿using NUlid;
+using Zorvan.Dto.Response;
+using Zorvan.Entities;
+using Zorvan.Extensions;
+using Zorvan.Service;
 
-namespace EsbOne.Middleware
+namespace Zorvan.Middleware
 {
     public class AuthMiddleware
     {

@@ -1,15 +1,12 @@
-﻿namespace EsbOne.Config
+﻿namespace Zorvan.Config
 {
-    using System.Collections.Generic;
-
     public class AppSettings
     {
         public ConnectionStrings ConnectionStrings { get; set; }
         public Logging Logging { get; set; }
-        public string AllowedHosts { get; set; }
         public Gateway Gateway { get; set; }
-        public Jwt Jwt { get; set; }
-        public CacheSettings CacheSettings { get; set; }
+        public Security Security { get; set; }
+        public CacheSetting CacheSetting { get; set; }
     }
 
     public class ConnectionStrings
@@ -74,6 +71,20 @@
         public string Downstream { get; set; }
     }
 
+
+    public class CacheSetting
+    {
+        public int AbsoluteExpirationSeconds { get; set; }
+        public int SlidingExpirationSeconds { get; set; }
+    }
+
+    public class Security
+    {
+        public Jwt Jwt { get; set; }
+        public PasswordHash PasswordHashing { get; set; }
+        public RefreshToken RefreshToken { get; set; }
+    }
+
     public class Jwt
     {
         public int AccessTokenLifetimeSeconds { get; set; }
@@ -88,9 +99,19 @@
         public string Path { get; set; }
         public string Password { get; set; }
     }
-    public class CacheSettings
+
+    public class RefreshToken
     {
-        public int AbsoluteExpirationMinutes { get; set; }
-        public int SlidingExpirationMinutes { get; set; }
+        public int LifetimeDays { get; set; }
+        public bool ReuseProtection { get; set; }
+    }
+
+    public class PasswordHash
+    {
+        public int MemorySize { get; set; }
+        public int Iterations { get; set; }
+        public int DegreeOfParallelism { get; set; }
+        public int SaltSize { get; set; }
+        public int HashSize { get; set; }
     }
 }

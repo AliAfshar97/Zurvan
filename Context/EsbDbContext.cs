@@ -1,7 +1,8 @@
-﻿using EsbOne.Entities;
-using EsbOne.Entities.Base;
+﻿using Microsoft.EntityFrameworkCore;
+using Zorvan.Entities;
+using Zorvan.Entities.Base;
 
-using Microsoft.EntityFrameworkCore;
+namespace Zorvan.Context;
 
 public class EsbDbContext : DbContext
 {
@@ -12,7 +13,7 @@ public class EsbDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<Operation> Operations { get; set; }
     public DbSet<Header> Headers { get; set; }
-    public DbSet<Service> Services { get; set; }
+    public DbSet<Entities.Service> Services { get; set; }
     public DbSet<SecurityScheme> SecuritySchemes { get; set; }
     public DbSet<ServiceSecurityScheme> ServiceSecuritySchemes { get; set; }
     public DbSet<SubscriptionSchema> SubscriptionSchemas { get; set; }

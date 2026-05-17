@@ -1,8 +1,8 @@
-﻿using EsbOne.Dto.Response;
-using EsbOne.Entities;
-using EsbOne.Service;
+﻿using Zorvan.Dto.Response;
+using Zorvan.Extensions;
+using Zorvan.Service;
 
-using Microsoft.EntityFrameworkCore;
+namespace Zorvan.Middleware;
 
 public class ServiceContextMiddleware
 {
@@ -39,7 +39,7 @@ public class ServiceContextMiddleware
                     ApiResponse<object>.Fail(
                         404,
                         "Service Not Found"
-                    //context.TraceIdentifier
+                        //context.TraceIdentifier
                     )
                 );
 
@@ -84,7 +84,7 @@ public class ServiceContextMiddleware
                 ApiResponse<object>.Fail(
                     404,
                     "Invalid Service Address"
-                //context.TraceIdentifier
+                    //context.TraceIdentifier
                 )
             );
 

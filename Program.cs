@@ -1,17 +1,6 @@
 ﻿using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-
-using EsbOne.Cache;
-using EsbOne.Config;
-using EsbOne.Exceptions;
-using EsbOne.Handler;
-using EsbOne.Middleware;
-using EsbOne.Policy;
-using EsbOne.Repository;
-using EsbOne.Service;
-using EsbOne.Swagger;
-
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -20,8 +9,18 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Writers;
 
 using Serilog;
+using Zorvan.Cache;
+using Zorvan.Config;
+using Zorvan.Context;
+using Zorvan.Exceptions;
+using Zorvan.Handler;
+using Zorvan.Middleware;
+using Zorvan.Repository;
+using Zorvan.Security.PasswordHashing;
+using Zorvan.Service;
+using Zorvan.Swagger;
 
-namespace EsbOne;
+namespace Zorvan;
 
 public class Program
 {
@@ -155,6 +154,7 @@ public class Program
         services.AddScoped<ServiceContextRepository>();
         services.AddScoped<ServiceContextService>();
         services.AddScoped<SwaggerBuilder>();
+        services.AddScoped<IPasswordHasher,Argon2PasswordHasher>();
 
         // Options
         services.AddOptions<AppSettings>()
@@ -175,13 +175,13 @@ public class Program
 
     private static void ConfigureJwt(WebApplicationBuilder builder)
     {
-        var jwt = builder.Configuration.GetSection("Jwt").Get<Jwt>();
+        var security = builder.Configuration.GetSection("Security").Get<Config.Security>();
 
-        if (jwt?.SigningKey?.Path is null)
+        if (security?.Jwt.SigningKey.Path is null)
             throw new InvalidCertificatePathExceptions();
 
-        var certPath = Path.Combine(Environment.CurrentDirectory, jwt.SigningKey.Path);
-        var cert = new X509Certificate2(certPath, jwt.SigningKey.Password);
+        var certPath = Path.Combine(Environment.CurrentDirectory, security.Jwt.SigningKey.Path);
+        var cert = new X509Certificate2(certPath, security?.Jwt.SigningKey.Password);
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
@@ -189,10 +189,10 @@ public class Program
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = jwt.Issuer,
+                    ValidIssuer = security?.Jwt.Issuer,
 
                     ValidateAudience = true,
-                    ValidAudience = jwt.Audience,
+                    ValidAudience = security?.Jwt.Audience,
 
                     ValidateLifetime = true,
 
@@ -253,12 +253,9 @@ public class Program
             var doc = await builder.BuildOpenApi();
             var stream = new MemoryStream();
             var writer = new StreamWriter(stream, Encoding.UTF8, leaveOpen: true);
-
             var jsonWriter = new OpenApiJsonWriter(writer);
-
             doc.SerializeAsV3(jsonWriter);
-
-            writer.Flush();
+            await writer.FlushAsync();
             stream.Position = 0;
 
             return Results.Stream(stream, "application/json");
