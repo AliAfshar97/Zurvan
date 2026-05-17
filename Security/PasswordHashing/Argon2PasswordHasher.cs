@@ -2,19 +2,14 @@
 using System.Text;
 using Konscious.Security.Cryptography;
 using Microsoft.Extensions.Options;
-using Zorvan.Config;
+using Zurvan.Config;
 
-namespace Zorvan.Security.PasswordHashing
+namespace Zurvan.Security.PasswordHashing
 {
-    public class Argon2PasswordHasher : IPasswordHasher
+    public class Argon2PasswordHasher(IOptions<AppSettings> options) : IPasswordHasher
     {
-        private readonly AppSettings _options;
+        private readonly AppSettings _options = options.Value;
 
-
-        public Argon2PasswordHasher(IOptions<AppSettings> options)
-        {
-            _options = options.Value;
-        }
 
         public string Hash(string password)
         {

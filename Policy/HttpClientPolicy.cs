@@ -1,6 +1,6 @@
 ﻿using Polly;
 
-namespace Zorvan.Policy
+namespace Zurvan.Policy
 {
     public static class HttpClientPolicy
     {

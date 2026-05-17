@@ -1,6 +1,6 @@
-﻿using Zorvan.Entities.Base;
+﻿using Zurvan.Entities.Base;
 
-namespace Zorvan.Entities
+namespace Zurvan.Entities
 {
     public class ApiKey :RequireExpire
     {

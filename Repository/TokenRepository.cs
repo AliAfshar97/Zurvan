@@ -1,28 +1,22 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Zorvan.Context;
-using Zorvan.Entities;
+using Zurvan.Context;
+using Zurvan.Entities;
 
-namespace Zorvan.Repository
+namespace Zurvan.Repository
 {
-    public class TokenRepository
+    public class TokenRepository(EsbDbContext dbContext)
     {
-        private readonly EsbDbContext _dbContext;
-        public TokenRepository(EsbDbContext dbContext)
-        {
-            _dbContext = dbContext;
-        }
-
         public async Task<int> Add(RefreshToken refreshToken)
         {
-            _dbContext.RefreshTokens.Add(refreshToken);
-            var result =  _dbContext.SaveChangesAsync();
+            dbContext.RefreshTokens.Add(refreshToken);
+            var result =  dbContext.SaveChangesAsync();
             return await result;
         }
 
         //Todo : What About Add User
         public RefreshToken? GetByValue(string refreshToken)
         {
-            var result = _dbContext.RefreshTokens.Include(x=>x.User).FirstOrDefault(x =>x.Value==refreshToken);
+            var result = dbContext.RefreshTokens.Include(x=>x.User).FirstOrDefault(x =>x.Value==refreshToken);
             return result;
         }
     }

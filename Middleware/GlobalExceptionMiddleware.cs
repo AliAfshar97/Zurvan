@@ -1,33 +1,22 @@
-﻿using Zorvan.Dto.Response;
-using Zorvan.Extensions;
+﻿using Zurvan.Dto.Response;
+using Zurvan.Extensions;
 
-namespace Zorvan.Middleware;
+namespace Zurvan.Middleware;
 
-public class GlobalExceptionMiddleware
+public class GlobalExceptionMiddleware(
+    RequestDelegate next,
+    IWebHostEnvironment env,
+    ILogger<GlobalExceptionMiddleware> logger)
 {
-    private readonly RequestDelegate _next;
-    private readonly IWebHostEnvironment _env;
-    private readonly ILogger<GlobalExceptionMiddleware> _logger;
-
-    public GlobalExceptionMiddleware(
-        RequestDelegate next,
-        IWebHostEnvironment env,
-        ILogger<GlobalExceptionMiddleware> logger)
-    {
-        _next = next;
-        _env = env;
-        _logger = logger;
-    }
-
     public async Task InvokeAsync(HttpContext context)
     {
         try
         {
-            await _next(context);
+            await next(context);
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Unhandled Exception. TraceId: {TraceId}", context.TraceIdentifier);
+            logger.LogError(e, "Unhandled Exception. TraceId: {TraceId}", context.TraceIdentifier);
 
             await HandleExceptionAsync(context, e);
         }
@@ -37,7 +26,7 @@ public class GlobalExceptionMiddleware
     {
         var statusCode = MapStatusCode(e);
 
-        var message = _env.IsDevelopment()
+        var message = env.IsDevelopment()
             ? e.ToString()
             : "Error occurred while forwarding the request to the backend service.";
 

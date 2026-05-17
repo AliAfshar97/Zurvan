@@ -1,19 +1,12 @@
 ﻿using Microsoft.Extensions.Options;
 using NUlid;
-using Zorvan.Config;
+using Zurvan.Config;
 
-namespace Zorvan.Middleware
+namespace Zurvan.Middleware
 {
-    public class InitiateMiddleware
+    public class InitiateMiddleware(RequestDelegate next, IOptions<AppSettings> options)
     {
-        private readonly RequestDelegate _next;
-        private readonly AppSettings _options;
-
-        public InitiateMiddleware(RequestDelegate next,IOptions<AppSettings> options)
-        {
-            _next = next;
-            _options = options.Value;
-        }
+        private readonly AppSettings _options = options.Value;
 
         public async Task Invoke(HttpContext context)
         {
@@ -73,7 +66,7 @@ namespace Zorvan.Middleware
                 context.Response.Headers[_options.Gateway.Tracing.ExternalCorrelationHeader] = externalCorrelationId;
             }
 
-            await _next(context);
+            await next(context);
         }
 
         private bool IsValidCorrelationId(string? value)

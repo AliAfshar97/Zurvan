@@ -1,4 +1,4 @@
-﻿namespace Zorvan.Exceptions
+﻿namespace Zurvan.Exceptions
 {
     public class InvalidCertificatePathExceptions : Exception
     {

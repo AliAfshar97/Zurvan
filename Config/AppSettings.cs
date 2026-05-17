@@ -1,4 +1,4 @@
-﻿namespace Zorvan.Config
+﻿namespace Zurvan.Config
 {
     public class AppSettings
     {

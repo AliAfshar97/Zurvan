@@ -1,25 +1,18 @@
-﻿using Zorvan.Dto.Response;
-using Zorvan.Extensions;
-using Zorvan.Service;
+﻿using Zurvan.Dto.Response;
+using Zurvan.Extensions;
+using Zurvan.Service;
 
-namespace Zorvan.Middleware;
+namespace Zurvan.Middleware;
 
-public class ServiceContextMiddleware
+public class ServiceContextMiddleware(RequestDelegate next)
 {
-    private readonly RequestDelegate _next;
-
-    public ServiceContextMiddleware(RequestDelegate next)
-    {
-        _next = next;
-    }
-
     public async Task Invoke(HttpContext context, ServiceContextService serviceContextService)
     {
         var path = context.Request.Path.Value?.Trim('/');
 
         if (string.IsNullOrEmpty(path))
         {
-            await _next(context);
+            await next(context);
             return;
         }
 
@@ -91,7 +84,7 @@ public class ServiceContextMiddleware
             return;
         }
 
-        await _next(context);
+        await next(context);
     }
     public string NormalizePath(string fullPath)
     {

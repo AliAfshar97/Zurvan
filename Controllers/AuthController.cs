@@ -1,20 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Zorvan.Dto.Request;
-using Zorvan.Service;
+using Zurvan.Dto.Request;
+using Zurvan.Service;
 
-namespace Zorvan.Controllers;
+namespace Zurvan.Controllers;
 
 [ApiController]
-[Route("zorvan/auth")]
-public class AuthController : ControllerBase
+[Route("Zurvan/auth")]
+public class AuthController(TokenService tokenService) : ControllerBase
 {
-    private readonly TokenService _tokenService;
-
-    public AuthController(TokenService tokenService)
-    {
-        _tokenService = tokenService;
-    }
-
     [HttpPost("token")]
     public async Task<IActionResult> Token([FromBody] TokenRequest request)
     {
@@ -49,7 +42,7 @@ public class AuthController : ControllerBase
                 });
             }
 
-            var token = await _tokenService.GenerateToken(request.Username, request.Password);
+            var token = await tokenService.GenerateToken(request.Username, request.Password);
 
             if (token is null)
             {
@@ -73,7 +66,7 @@ public class AuthController : ControllerBase
                 });
             }
 
-            var result = await _tokenService.RefreshAsync(request.refresh_token);
+            var result = await tokenService.RefreshAsync(request.refresh_token);
 
             if (result is null)
                 return Unauthorized(new

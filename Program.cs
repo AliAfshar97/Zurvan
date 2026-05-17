@@ -9,18 +9,18 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Writers;
 
 using Serilog;
-using Zorvan.Cache;
-using Zorvan.Config;
-using Zorvan.Context;
-using Zorvan.Exceptions;
-using Zorvan.Handler;
-using Zorvan.Middleware;
-using Zorvan.Repository;
-using Zorvan.Security.PasswordHashing;
-using Zorvan.Service;
-using Zorvan.Swagger;
+using Zurvan.Cache;
+using Zurvan.Config;
+using Zurvan.Context;
+using Zurvan.Exceptions;
+using Zurvan.Handler;
+using Zurvan.Middleware;
+using Zurvan.Repository;
+using Zurvan.Security.PasswordHashing;
+using Zurvan.Service;
+using Zurvan.Swagger;
 
-namespace Zorvan;
+namespace Zurvan;
 
 public class Program
 {
@@ -262,13 +262,13 @@ public class Program
         }).ExcludeFromDescription();
 
         // =========================
-        // ZORVAN API PIPELINE
+        // Zurvan API PIPELINE
         // =========================
-        app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/zorvan"), zorvan =>
+        app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/Zurvan"), Zurvan =>
         {
-            zorvan.UseRouting();
+            Zurvan.UseRouting();
 
-            zorvan.UseEndpoints(endpoints =>
+            Zurvan.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
             });
@@ -278,7 +278,7 @@ public class Program
         // ESB PIPELINE
         // =========================
         app.MapWhen(ctx =>
-                !ctx.Request.Path.StartsWithSegments("/zorvan") &&
+                !ctx.Request.Path.StartsWithSegments("/Zurvan") &&
                 !ctx.Request.Path.StartsWithSegments("/swagger") &&
                 !ctx.Request.Path.StartsWithSegments("/") &&
                 !ctx.Request.Path.StartsWithSegments("/health"),

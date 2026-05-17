@@ -1,17 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Zorvan.Context;
-using Zorvan.Entities;
+using Zurvan.Context;
+using Zurvan.Entities;
 
-namespace Zorvan.Repository
+namespace Zurvan.Repository
 {
-    public class UserRepository
+    public class UserRepository(EsbDbContext dbContext)
     {
-        private readonly EsbDbContext _dbContext;
-        public UserRepository(EsbDbContext dbContext)
-        {
-            _dbContext = dbContext;
-        }
-
         public bool UserIsValid(string username, string passwordHash)
         {
             if (fnc1() && fnc2())
@@ -19,19 +13,19 @@ namespace Zorvan.Repository
 
             }
 
-            return  _dbContext.Users.Any(x => x.UserName == username && x.PasswordHash == passwordHash);
+            return  dbContext.Users.Any(x => x.UserName == username && x.PasswordHash == passwordHash);
 
         }
 
         public async Task<int?> GetIdByUsernamePassword(string username, string passwordHash)
         {
-            var x= await _dbContext.Users.FirstOrDefaultAsync(x => x.UserName == username && x.PasswordHash == passwordHash);
+            var x= await dbContext.Users.FirstOrDefaultAsync(x => x.UserName == username && x.PasswordHash == passwordHash);
             return x?.Id;
         }
 
         public async Task<User?> GetUserByApiKey(string key)
         {
-            var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
+            var user = await dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(x => x.ApiKeys.Any(x1 => x1.Key == key && x1.IsActive && x1.ExpiresAt > DateTime.Now));
 
             return user;
@@ -43,7 +37,7 @@ namespace Zorvan.Repository
 
         public async Task<User?> GetUserById(int id)
         {
-            var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
+            var user = await dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             return user;
@@ -51,7 +45,7 @@ namespace Zorvan.Repository
 
         public async Task<User?> GetUserByUsername(string username)
         {
-            var user = await _dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
+            var user = await dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(x => x.UserName == username);
 
             return user;

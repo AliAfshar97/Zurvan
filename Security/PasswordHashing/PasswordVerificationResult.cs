@@ -1,4 +1,4 @@
-﻿namespace Zorvan.Security.PasswordHashing
+﻿namespace Zurvan.Security.PasswordHashing
 {
     //public class Class
     //{

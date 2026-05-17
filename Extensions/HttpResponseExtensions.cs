@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
-using Zorvan.Dto.Response;
+using Zurvan.Dto.Response;
 
-namespace Zorvan.Extensions;
+namespace Zurvan.Extensions;
 
 public static class HttpResponseExtensions
 {

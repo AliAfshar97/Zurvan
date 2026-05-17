@@ -1,20 +1,13 @@
-﻿using Zorvan.Entities;
-using Zorvan.Repository;
+﻿using Zurvan.Entities;
+using Zurvan.Repository;
 
-namespace Zorvan.Service;
+namespace Zurvan.Service;
 
-public class UserSubscriptionService
+public class UserSubscriptionService(UserSubscriptionRepository userSubscriptionRepository)
 {
-    private readonly UserSubscriptionRepository _userSubscriptionRepository;
-
-    public UserSubscriptionService(UserSubscriptionRepository userSubscriptionRepository)
-    {
-        _userSubscriptionRepository = userSubscriptionRepository;
-    }
-
     public async Task<UserSubscription?> GetSubscription(int userId, int serviceId)
     {
-        var userSubscription = await _userSubscriptionRepository.GetSubscription(userId, serviceId);
+        var userSubscription = await userSubscriptionRepository.GetSubscription(userId, serviceId);
         return userSubscription;
     }
 }

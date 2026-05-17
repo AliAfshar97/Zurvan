@@ -1,4 +1,4 @@
-﻿namespace Zorvan.Entities;
+﻿namespace Zurvan.Entities;
 
 public class Service
 {

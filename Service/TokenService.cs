@@ -3,13 +3,13 @@ using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Zorvan.Config;
-using Zorvan.Dto.Response;
-using Zorvan.Repository;
-using Zorvan.Security.PasswordHashing;
-using RefreshToken = Zorvan.Entities.RefreshToken;
+using Zurvan.Config;
+using Zurvan.Dto.Response;
+using Zurvan.Repository;
+using Zurvan.Security.PasswordHashing;
+using RefreshToken = Zurvan.Entities.RefreshToken;
 
-namespace Zorvan.Service;
+namespace Zurvan.Service;
 
 public class TokenService
 {

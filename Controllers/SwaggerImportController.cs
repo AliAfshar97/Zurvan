@@ -2,28 +2,21 @@
 using Newtonsoft.Json;
 using NJsonSchema;
 using NSwag;
-using Zorvan.Dto.Request;
-using Zorvan.Entities;
-using Zorvan.Service;
-using Zorvan.Swagger;
+using Zurvan.Dto.Request;
+using Zurvan.Entities;
+using Zurvan.Service;
+using Zurvan.Swagger;
 using OpenApiOperation = NSwag.OpenApiOperation;
 
 
-namespace Zorvan.Controllers;
+namespace Zurvan.Controllers;
 
 [ApiController]
-[Route("zorvan/swagger-import")]
-public class SwaggerImportController : ControllerBase
+[Route("Zurvan/swagger-import")]
+public class SwaggerImportController(ServiceContextService serviceContextService) : ControllerBase
 {
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ServiceContextService _serviceContextService;
     private readonly TokenService _tokenService;
-
-    public SwaggerImportController(ServiceContextService serviceContextService)
-    {
-        _serviceContextService = serviceContextService;
-
-    }
 
     [HttpPost("SwaggerJsonPath")]
     public async Task<IActionResult> SwaggerJsonPath([FromBody] SwaggerImportRequest request)
@@ -179,7 +172,7 @@ public class SwaggerImportController : ControllerBase
                 service.Operations.Add(op);
             }
         }
-        var result = await _serviceContextService.AddService(service);
+        var result = await serviceContextService.AddService(service);
         return Ok();
     }
 

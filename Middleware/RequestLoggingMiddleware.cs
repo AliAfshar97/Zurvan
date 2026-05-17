@@ -1,22 +1,14 @@
 ﻿using System.Diagnostics;
 using Microsoft.Extensions.Options;
-using Zorvan.Config;
-using Zorvan.Entities;
+using Zurvan.Config;
+using Zurvan.Entities;
 
-namespace Zorvan.Middleware;
+namespace Zurvan.Middleware;
 
-public class RequestLoggingMiddleware
+public class RequestLoggingMiddleware(RequestDelegate next, ILoggerFactory factory, IOptions<AppSettings> options)
 {
-    private readonly RequestDelegate _next;
-    private readonly AppSettings _options;
-    private readonly ILogger _logger;
-
-    public RequestLoggingMiddleware(RequestDelegate next, ILoggerFactory factory,IOptions<AppSettings> options)
-    {
-        _next = next;
-        _options = options.Value;
-        _logger = factory.CreateLogger("RequestLogger"); // 👈 مهم
-    }
+    private readonly AppSettings _options = options.Value;
+    private readonly ILogger _logger = factory.CreateLogger("RequestLogger"); // 👈 مهم
 
     public async Task Invoke(HttpContext context)
     {
@@ -24,7 +16,7 @@ public class RequestLoggingMiddleware
 
         try
         {
-            await _next(context);
+            await next(context);
         }
         finally
         {

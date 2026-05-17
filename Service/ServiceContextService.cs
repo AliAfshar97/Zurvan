@@ -1,7 +1,7 @@
-﻿using Zorvan.Cache;
-using Zorvan.Repository;
+﻿using Zurvan.Cache;
+using Zurvan.Repository;
 
-namespace Zorvan.Service;
+namespace Zurvan.Service;
 
 public class ServiceContextService(
     ServiceContextRepository serviceContextRepository,

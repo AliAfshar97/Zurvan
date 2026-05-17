@@ -1,26 +1,21 @@
 ﻿using System.Text.Json;
 using Microsoft.Extensions.Options;
-using Zorvan.Config;
-using Zorvan.Dto.Response;
-using Zorvan.Entities;
-using Zorvan.Extensions;
+using Zurvan.Config;
+using Zurvan.Dto.Response;
+using Zurvan.Entities;
+using Zurvan.Extensions;
 
-namespace Zorvan.Middleware;
+namespace Zurvan.Middleware;
 
-public class DynamicProxyMiddleware
+public class DynamicProxyMiddleware(
+    RequestDelegate next,
+    IHttpClientFactory factory,
+    IWebHostEnvironment env,
+    IOptions<AppSettings> options)
 {
-    private readonly RequestDelegate _next;
-    private readonly IWebHostEnvironment _env;
-    private readonly AppSettings _options;
-    private readonly HttpClient _httpClient;
-
-    public DynamicProxyMiddleware(RequestDelegate next, IHttpClientFactory factory, IWebHostEnvironment env, IOptions<AppSettings> options)
-    {
-        _next = next;
-        _env = env;
-        _options = options.Value;
-        _httpClient = factory.CreateClient("esb");
-    }
+    private readonly RequestDelegate _next = next;
+    private readonly AppSettings _options = options.Value;
+    private readonly HttpClient _httpClient = factory.CreateClient("esb");
 
     public async Task Invoke(HttpContext context)
     {
@@ -117,7 +112,7 @@ public class DynamicProxyMiddleware
         }
         catch (Exception e)
         {
-            var message = _env.IsDevelopment()
+            var message = env.IsDevelopment()
                 ? e.ToString() // 🔥 کل خطا
                 : "Error occurred while forwarding the request to the backend service.";
 

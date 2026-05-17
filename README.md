@@ -1,6 +1,6 @@
 📌 Overview
 
-Zorvan is a lightweight, high-performance Enterprise Service Bus (ESB) built with .NET.
+Zurvan is a lightweight, high-performance Enterprise Service Bus (ESB) built with .NET.
 
 It is designed for:
 

@@ -1,18 +1,11 @@
 ﻿using Microsoft.OpenApi.Models;
 using Newtonsoft.Json;
-using Zorvan.Service;
+using Zurvan.Service;
 
-namespace Zorvan.Swagger
+namespace Zurvan.Swagger
 {
-    public class SwaggerBuilder
+    public class SwaggerBuilder(ServiceContextService serviceContextService)
     {
-        private readonly ServiceContextService _serviceContextService;
-
-        public SwaggerBuilder(ServiceContextService serviceContextService)
-        {
-            _serviceContextService = serviceContextService;
-        }
-
         public async Task<OpenApiDocument> BuildOpenApi()
         {
             var doc = new OpenApiDocument
@@ -27,7 +20,7 @@ namespace Zorvan.Swagger
                 Components = new OpenApiComponents()
             };
 
-            var services = await _serviceContextService.GetServices();
+            var services = await serviceContextService.GetServices();
 
             var securityRequirement = new OpenApiSecurityRequirement
             {

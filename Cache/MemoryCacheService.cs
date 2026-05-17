@@ -1,22 +1,16 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
-using Zorvan.Config;
+using Zurvan.Config;
 
-namespace Zorvan.Cache
+namespace Zurvan.Cache
 {
-    public class MemoryCacheService
+    public class MemoryCacheService(IMemoryCache cache, IOptions<AppSettings> options)
     {
-        private readonly IMemoryCache _cache;
-        private readonly AppSettings _appSettings;
+        private readonly AppSettings _appSettings = options.Value;
 
-        public MemoryCacheService(IMemoryCache cache,IOptions<AppSettings> options)
-        {
-            _cache = cache;
-            _appSettings = options.Value;
-        }
         public bool MemoryCacheTryGet<T>(string cacheKey, out T? value)
         {
-            if (_cache.TryGetValue(cacheKey, out T? cached))
+            if (cache.TryGetValue(cacheKey, out T? cached))
             {
                 {
                     value = cached;
@@ -30,7 +24,7 @@ namespace Zorvan.Cache
 
         public void MemoryCacheSet<T>(string cacheKey, T data)
         {
-            _cache.Set(cacheKey, data, new MemoryCacheEntryOptions
+            cache.Set(cacheKey, data, new MemoryCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(_appSettings.CacheSetting.AbsoluteExpirationSeconds),
                 SlidingExpiration = TimeSpan.FromSeconds(_appSettings.CacheSetting.SlidingExpirationSeconds)

@@ -1,16 +1,9 @@
-﻿using Zorvan.Service;
+﻿using Zurvan.Service;
 
-namespace Zorvan.Middleware
+namespace Zurvan.Middleware
 {
-    public class EdgeSecurityMiddleware
+    public class EdgeSecurityMiddleware(RequestDelegate next)
     {
-        private readonly RequestDelegate _next;
-
-        public EdgeSecurityMiddleware(RequestDelegate next)
-        {
-            _next = next;
-        }
-
         public async Task Invoke(HttpContext context, UserService userService)
         {
             //Phase 1: Anonymous Security(قبل از Auth)
@@ -38,7 +31,7 @@ namespace Zorvan.Middleware
             //user abuse detection
             //    token replay detection
 
-            await _next(context);
+            await next(context);
         }
     }
 }

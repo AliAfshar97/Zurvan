@@ -1,35 +1,25 @@
-﻿using Zorvan.Cache;
-using Zorvan.Entities;
-using Zorvan.Repository;
+﻿using Zurvan.Cache;
+using Zurvan.Entities;
+using Zurvan.Repository;
 
-namespace Zorvan.Service;
+namespace Zurvan.Service;
 
-public class UserService
+public class UserService(UserRepository userRepository, MemoryCacheService memoryCacheService)
 {
-    private readonly UserRepository _userRepository;
-    private readonly MemoryCacheService _memoryCacheService;
-
-    public UserService(UserRepository userRepository, MemoryCacheService memoryCacheService)
-    {
-        _userRepository = userRepository;
-        _memoryCacheService = memoryCacheService;
-
-    }
-
     public async Task<User?> GetUserByApiKey(string key)
     {
         var cacheKey = $"user-key:{key}";
 
-        if (_memoryCacheService.MemoryCacheTryGet(cacheKey, out User? cached))
+        if (memoryCacheService.MemoryCacheTryGet(cacheKey, out User? cached))
         {
             return cached;
         }
 
-        var user = await _userRepository.GetUserByApiKey(key);
+        var user = await userRepository.GetUserByApiKey(key);
 
         if (user != null)
         {
-            _memoryCacheService.MemoryCacheSet(cacheKey, user);
+            memoryCacheService.MemoryCacheSet(cacheKey, user);
         }
         return user;
     }
@@ -40,13 +30,13 @@ public class UserService
     {
         var cacheKey = $"user-id:{id}";
 
-        if (_memoryCacheService.MemoryCacheTryGet<User>(cacheKey, out var value)) return value;
+        if (memoryCacheService.MemoryCacheTryGet<User>(cacheKey, out var value)) return value;
 
-        var user = await _userRepository.GetUserById(id);
+        var user = await userRepository.GetUserById(id);
         
         if (user != null)
         {
-            _memoryCacheService.MemoryCacheSet(cacheKey, user);
+            memoryCacheService.MemoryCacheSet(cacheKey, user);
         }
         return user;
     }
@@ -55,7 +45,7 @@ public class UserService
 
     public async Task<User?> GetUserByUsername(string username)
     {
-        var user = await _userRepository.GetUserByUsername(username);
+        var user = await userRepository.GetUserByUsername(username);
         return user;
     }
 }

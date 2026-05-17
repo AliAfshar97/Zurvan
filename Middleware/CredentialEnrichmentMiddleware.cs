@@ -1,16 +1,9 @@
 ﻿using System.Text.Json;
 
-namespace Zorvan.Middleware
+namespace Zurvan.Middleware
 {
-    public class CredentialEnrichmentMiddleware
+    public class CredentialEnrichmentMiddleware(RequestDelegate next)
     {
-        private readonly RequestDelegate _next;
-
-        public CredentialEnrichmentMiddleware(RequestDelegate next)
-        {
-            _next = next;
-        }
-
         public async Task Invoke(HttpContext context)
         {
             var service = (Entities.Service?)context.Items["Service"];
@@ -47,7 +40,7 @@ namespace Zorvan.Middleware
 
             context.Items["securityHeader"] = securityHeader;
 
-            await _next(context);
+            await next(context);
         }
     }
 }

@@ -1,20 +1,13 @@
 ﻿using NUlid;
-using Zorvan.Dto.Response;
-using Zorvan.Entities;
-using Zorvan.Extensions;
-using Zorvan.Service;
+using Zurvan.Dto.Response;
+using Zurvan.Entities;
+using Zurvan.Extensions;
+using Zurvan.Service;
 
-namespace Zorvan.Middleware
+namespace Zurvan.Middleware
 {
-    public class AuthMiddleware
+    public class AuthMiddleware(RequestDelegate next)
     {
-        private readonly RequestDelegate _next;
-
-        public AuthMiddleware(RequestDelegate next)
-        {
-            _next = next;
-        }
-
         public async Task Invoke(HttpContext context, UserService userService)
         {
             var correlationId = Ulid.NewUlid().ToString();
@@ -47,7 +40,7 @@ namespace Zorvan.Middleware
 
             context.Items["User"] = user;
 
-            await _next(context);
+            await next(context);
         }
     }
 }

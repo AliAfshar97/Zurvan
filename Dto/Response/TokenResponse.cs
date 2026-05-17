@@ -1,4 +1,4 @@
-﻿namespace Zorvan.Dto.Response
+﻿namespace Zurvan.Dto.Response
 {
     public class TokenResponse
     {

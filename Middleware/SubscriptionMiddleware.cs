@@ -1,18 +1,11 @@
-﻿using Zorvan.Dto.Response;
-using Zorvan.Entities;
-using Zorvan.Extensions;
+﻿using Zurvan.Dto.Response;
+using Zurvan.Entities;
+using Zurvan.Extensions;
 
-namespace Zorvan.Middleware
+namespace Zurvan.Middleware
 {
-    public class SubscriptionMiddleware
+    public class SubscriptionMiddleware(RequestDelegate next)
     {
-        private readonly RequestDelegate _next;
-
-        public SubscriptionMiddleware(RequestDelegate next)
-        {
-            _next = next;
-        }
-
         public async Task Invoke(HttpContext context)
         {
 
@@ -44,7 +37,7 @@ namespace Zorvan.Middleware
 
                 context.Items["TargetUrl"] = service.TargetUrl;
 
-                await _next(context);
+                await next(context);
             }
             catch (Exception e)
             {

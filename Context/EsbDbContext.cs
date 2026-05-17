@@ -1,13 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Zorvan.Entities;
-using Zorvan.Entities.Base;
+using Zurvan.Entities;
+using Zurvan.Entities.Base;
 
-namespace Zorvan.Context;
+namespace Zurvan.Context;
 
-public class EsbDbContext : DbContext
+public class EsbDbContext(DbContextOptions<EsbDbContext> options) : DbContext(options)
 {
-    public EsbDbContext(DbContextOptions<EsbDbContext> options) : base(options) { }
-
     public DbSet<User> Users { get; set; }
     public DbSet<Role> Roles { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }

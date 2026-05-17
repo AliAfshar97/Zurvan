@@ -1,4 +1,4 @@
-﻿namespace Zorvan.Dto.Request
+﻿namespace Zurvan.Dto.Request
 {
     public class SwaggerImportRequest
     {
