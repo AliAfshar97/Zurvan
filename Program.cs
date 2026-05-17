@@ -243,7 +243,7 @@ public class Program
                     c.SwaggerEndpoint("/swagger/v1/swagger.json", "Controller APIs");
 
                     // Dynamic Swagger
-                    c.SwaggerEndpoint("/swagger/dynamic.json", "ESB Dynamic APIs");
+                    c.SwaggerEndpoint("/swagger/dynamic.json", "Zurvan Dynamic APIs");
                 }
                 );
         }
@@ -264,11 +264,11 @@ public class Program
         // =========================
         // Zurvan API PIPELINE
         // =========================
-        app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/Zurvan"), Zurvan =>
+        app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/Zurvan"), zurvan =>
         {
-            Zurvan.UseRouting();
+            zurvan.UseRouting();
 
-            Zurvan.UseEndpoints(endpoints =>
+            zurvan.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
             });

@@ -110,7 +110,7 @@ public class TokenService
     public async Task<TokenResponse?> RefreshAsync(string refreshToken)
     {
         //var tokenHash = HashToken(refreshToken);
-        var storedToken = _tokenRepository.GetByValue(refreshToken);
+        var storedToken = await _tokenRepository.GetByValue(refreshToken);
         
         if (storedToken == null)
             return null;
@@ -148,5 +148,23 @@ public class TokenService
 
 
         };
+    }
+
+    public async Task<bool> RevokeAsync(string refreshToken)
+    {
+        var storedToken = await _tokenRepository.GetByValue(refreshToken);
+
+        if (storedToken == null)
+            return false;
+
+        if (storedToken.IsRevoked)
+            return false;
+
+        storedToken.IsRevoked = true;
+        storedToken.RevokedAt = DateTime.UtcNow;
+
+        await _tokenRepository.UpdateRefreshToken(storedToken);
+
+        return true;
     }
 }

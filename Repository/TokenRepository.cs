@@ -14,10 +14,23 @@ namespace Zurvan.Repository
         }
 
         //Todo : What About Add User
-        public RefreshToken? GetByValue(string refreshToken)
+        public async Task<RefreshToken?> GetByValue(string refreshToken)
         {
-            var result = dbContext.RefreshTokens.Include(x=>x.User).FirstOrDefault(x =>x.Value==refreshToken);
+            var result = await dbContext.RefreshTokens.Include(x=>x.User).FirstOrDefaultAsync(x =>x.Value==refreshToken);
             return result;
+        }
+
+        public async Task UpdateRefreshToken(RefreshToken storedToken)
+        {
+            var existing = await dbContext.RefreshTokens
+                .FirstOrDefaultAsync(x => x.Id == storedToken.Id);
+
+            if (existing == null)
+                return;
+
+            dbContext.Entry(existing).CurrentValues.SetValues(storedToken);
+
+            await dbContext.SaveChangesAsync();
         }
     }
 }

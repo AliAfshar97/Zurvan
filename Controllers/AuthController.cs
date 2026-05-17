@@ -85,4 +85,34 @@ public class AuthController(TokenService tokenService) : ControllerBase
         });
 
     }
+    [HttpPost("revoke")]
+    public async Task<IActionResult> Revoke([FromBody] RevokeRequest request)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new
+            {
+                error = "invalid_request",
+                error_description = "refresh_Token is required"
+            });
+        }
+
+        var result = await tokenService.RevokeAsync(request.refresh_token!);
+
+        if (!result)
+        {
+            return Unauthorized(new
+            {
+                error = "invalid_token",
+                error_description = "Token is invalid or already revoked"
+            });
+        }
+
+        return Ok(new
+        {
+            status = "revoked"
+        });
+
+
+    }
 }

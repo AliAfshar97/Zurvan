@@ -12,9 +12,9 @@ namespace Zurvan.Swagger
             {
                 Info = new OpenApiInfo
                 {
-                    Title = "ESB Dynamic APIs",
-                    Version = "v1",
-                    Description = "Dynamically generated Swagger for ESB services"
+                    Title = "Zurvan Dynamic APIs",
+                    Version = "v1.8",
+                    Description = "Dynamically generated Swagger for Zurvan services"
                 },
                 Paths = new OpenApiPaths(),
                 Components = new OpenApiComponents()

@@ -14,4 +14,5 @@ public class RefreshToken
     public bool IsRevoked { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? RevokedAt { get; set; }
 }

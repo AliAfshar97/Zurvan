@@ -8,4 +8,10 @@
         public string? refresh_token { get; set; }
     }
 
+
+    public class RevokeRequest
+    {
+        public string? refresh_token { get; set; }
+    }
+
 }
