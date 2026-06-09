@@ -1,3 +1,0 @@
-﻿"UseSigningCertificatePfxFile": true,
-"SigningCertificatePfxFilePath": "Certificate\\cert-6p1FIPQC.pfx",
-"SigningCertificatePfxFilePassword": "6p1FIPQC",
