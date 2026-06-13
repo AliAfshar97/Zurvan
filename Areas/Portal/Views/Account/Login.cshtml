@@ -1,0 +1,36 @@
+@model Zurvan.ViewModels.Portal.PortalLoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Zurvan Portal</title>
+    <link rel="stylesheet" href="~/css/portal.css" />
+</head>
+<body class="login-page">
+<div class="login-card">
+    <h1>Zurvan Portal</h1>
+    <p class="login-subtitle">Sign in to view your API usage dashboard</p>
+
+    <form asp-action="Login" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <label asp-for="Username"></label>
+        <input asp-for="Username" class="form-control" autocomplete="username" />
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+
+        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+    </form>
+</div>
+</body>
+</html>

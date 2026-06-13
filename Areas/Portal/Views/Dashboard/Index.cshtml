@@ -1,0 +1,180 @@
+@model UsageDashboardDto
+@{
+    ViewData["Title"] = "Usage Dashboard";
+    var dailyLabels = string.Join(",", Model.Daily.Select(d => $"'{d.Date:MM/dd}'"));
+    var dailyCalls = string.Join(",", Model.Daily.Select(d => d.TotalCalls));
+    var dailySuccess = string.Join(",", Model.Daily.Select(d => d.SuccessCount));
+    var dailyFail = string.Join(",", Model.Daily.Select(d => d.FailCount));
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Usage Dashboard</h1>
+        <p class="page-subtitle">@Model.Summary.From.ToString("MMM d, yyyy") – @Model.Summary.To.AddDays(-1).ToString("MMM d, yyyy")</p>
+    </div>
+    <form class="date-filter" method="get">
+        <label>From <input type="date" name="from" value="@ViewData["From"]" /></label>
+        <label>To <input type="date" name="to" value="@ViewData["To"]" /></label>
+        <button type="submit" class="btn btn-secondary">Apply</button>
+    </form>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">@Model.Summary.TotalCalls.ToString("N0")</div>
+        <div class="stat-label">Total Calls</div>
+    </div>
+    <div class="stat-card stat-success">
+        <div class="stat-value">@Model.Summary.SuccessCount.ToString("N0")</div>
+        <div class="stat-label">Successful (@Model.Summary.SuccessRate%)</div>
+    </div>
+    <div class="stat-card stat-danger">
+        <div class="stat-value">@Model.Summary.FailCount.ToString("N0")</div>
+        <div class="stat-label">Failed</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@Model.Summary.AvgLatencyMs ms</div>
+        <div class="stat-label">Avg Latency</div>
+    </div>
+</div>
+
+<div class="stats-grid" style="margin-top: 1rem;">
+    <div class="stat-card">
+        <div class="stat-value">@Model.Summary.Quota.Used.ToString("N0")</div>
+        <div class="stat-label">Quota Used</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@Model.Summary.Quota.Limit.ToString("N0")</div>
+        <div class="stat-label">Quota Limit</div>
+    </div>
+    <div class="stat-card stat-success">
+        <div class="stat-value">@Model.Summary.Quota.Remaining.ToString("N0")</div>
+        <div class="stat-label">Remaining</div>
+    </div>
+    <div class="stat-card">
+        @{
+            var quotaPct = Model.Summary.Quota.Limit == 0
+                ? 0
+                : Math.Round(Model.Summary.Quota.Used * 100.0 / Model.Summary.Quota.Limit, 1);
+        }
+        <div class="stat-value">@quotaPct%</div>
+        <div class="stat-label">Quota Consumed</div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="card">
+        <h3>Calls per Day</h3>
+        <canvas id="dailyChart" height="120"></canvas>
+    </div>
+    <div class="card">
+        <h3>Success vs Fail</h3>
+        <canvas id="outcomeChart" height="120"></canvas>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <h3>Usage by Service</h3>
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Service</th>
+            <th>Version</th>
+            <th>Calls</th>
+            <th>Fail Rate</th>
+            <th>Avg Latency</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.ByService)
+        {
+            <tr>
+                <td>@item.ServiceName</td>
+                <td>@item.ServiceVersion</td>
+                <td>@item.TotalCalls.ToString("N0")</td>
+                <td>@item.FailRate%</td>
+                <td>@item.AvgLatencyMs ms</td>
+            </tr>
+        }
+        @if (!Model.ByService.Any())
+        {
+            <tr><td colspan="5" class="empty-row">No service calls in this period.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <h3>Recent Calls</h3>
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Time (UTC)</th>
+            <th>Service</th>
+            <th>Endpoint</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Outcome</th>
+            <th>Latency</th>
+            <th>Correlation ID</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var call in Model.RecentCalls)
+        {
+            <tr>
+                <td>@call.OccurredAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td>@call.ServiceName</td>
+                <td>@call.EndpointPath</td>
+                <td>@call.Method</td>
+                <td>@call.StatusCode</td>
+                <td><span class="badge @(call.Outcome == "Success" ? "badge-success" : "badge-danger")">@call.Outcome</span></td>
+                <td>@call.ElapsedMs ms</td>
+                <td class="mono">@call.CorrelationId</td>
+            </tr>
+        }
+        @if (!Model.RecentCalls.Any())
+        {
+            <tr><td colspan="8" class="empty-row">No recent calls.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const dailyLabels = [@Html.Raw(dailyLabels)];
+        const dailyCalls = [@Html.Raw(dailyCalls)];
+        const dailySuccess = [@Html.Raw(dailySuccess)];
+        const dailyFail = [@Html.Raw(dailyFail)];
+
+        new Chart(document.getElementById('dailyChart'), {
+            type: 'line',
+            data: {
+                labels: dailyLabels,
+                datasets: [{
+                    label: 'Total Calls',
+                    data: dailyCalls,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        new Chart(document.getElementById('outcomeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Success', 'Fail'],
+                datasets: [{
+                    data: [@Model.Summary.SuccessCount, @Model.Summary.FailCount],
+                    backgroundColor: ['#16a34a', '#dc2626']
+                }]
+            },
+            options: { responsive: true }
+        });
+    </script>
+}

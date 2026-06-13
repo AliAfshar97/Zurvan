@@ -1,0 +1,117 @@
+@model PagedResult<AdminAuditLogDto>
+@{
+    ViewData["Title"] = "Audit Logs";
+    var filter = (AuditLogFilter)ViewBag.Filter;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Audit Logs</h1>
+        <p class="page-subtitle">Database and configuration changes — @Model.TotalCount.ToString("N0") records</p>
+    </div>
+    <a class="btn btn-secondary" asp-action="Index">Back to Operations</a>
+</div>
+
+<div class="card filter-card">
+    <form method="get" class="filter-form">
+        <div class="filter-grid">
+            <label>Entity type
+                <input type="text" name="entityType" value="@filter.EntityType" class="form-control" placeholder="Service, User..." />
+            </label>
+            <label>Action
+                <select name="action" class="form-control">
+                    <option value="">All</option>
+                    <option value="Added" selected="@(filter.Action == "Added")">Added</option>
+                    <option value="Modified" selected="@(filter.Action == "Modified")">Modified</option>
+                    <option value="Deleted" selected="@(filter.Action == "Deleted")">Deleted</option>
+                </select>
+            </label>
+            <label>Source
+                <select name="source" class="form-control">
+                    <option value="">All</option>
+                    <option value="admin" selected="@(filter.Source == "admin")">Admin</option>
+                    <option value="esb" selected="@(filter.Source == "esb")">ESB</option>
+                    <option value="system" selected="@(filter.Source == "system")">System</option>
+                </select>
+            </label>
+            <label>From
+                <input type="date" name="from" value="@filter.From?.ToString("yyyy-MM-dd")" class="form-control" />
+            </label>
+            <label>To
+                <input type="date" name="to" value="@filter.To?.ToString("yyyy-MM-dd")" class="form-control" />
+            </label>
+            <label>Search
+                <input type="text" name="search" value="@filter.Search" class="form-control" placeholder="entity, user, changes..." />
+            </label>
+        </div>
+        <div class="actions" style="margin-top: 1rem;">
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-secondary" asp-action="AuditLogs">Clear</a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 1rem;">
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Time (UTC)</th>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>User</th>
+            <th>Source</th>
+            <th>IP</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var log in Model.Items)
+        {
+            <tr>
+                <td class="mono">@log.OccurredAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td><span class="badge badge-info">@log.Action</span></td>
+                <td>@log.EntityType <span class="text-muted">#@log.EntityId</span></td>
+                <td>@(log.UserName ?? "system")</td>
+                <td>@(log.Source ?? "-")</td>
+                <td class="mono">@(log.IpAddress ?? "-")</td>
+            </tr>
+        }
+        @if (!Model.Items.Any())
+        {
+            <tr><td colspan="6" class="empty-row">No matching audit entries.</td></tr>
+        }
+        </tbody>
+    </table>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="pagination">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-sm btn-secondary" href="@BuildPageUrl(Model.Page - 1)">Previous</a>
+            }
+            <span class="text-muted">Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-sm btn-secondary" href="@BuildPageUrl(Model.Page + 1)">Next</a>
+            }
+        </div>
+    }
+</div>
+
+@functions {
+    string BuildPageUrl(int page)
+    {
+        var filter = (AuditLogFilter)ViewBag.Filter;
+        var q = new Dictionary<string, string?> {
+            ["page"] = page.ToString(),
+            ["entityType"] = filter.EntityType,
+            ["action"] = filter.Action,
+            ["source"] = filter.Source,
+            ["from"] = filter.From?.ToString("yyyy-MM-dd"),
+            ["to"] = filter.To?.ToString("yyyy-MM-dd"),
+            ["search"] = filter.Search
+        };
+        var qs = string.Join("&", q.Where(kv => !string.IsNullOrEmpty(kv.Value)).Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value!)}"));
+        return "?" + qs;
+    }
+}

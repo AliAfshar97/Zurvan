@@ -1,0 +1,130 @@
+@model PagedResult<AdminServiceCallDto>
+@{
+    ViewData["Title"] = "Service Call Logs";
+    var filter = (ServiceCallFilter)ViewBag.Filter;
+    var services = ViewBag.Services as IEnumerable<dynamic> ?? [];
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Service Call Logs</h1>
+        <p class="page-subtitle">@Model.TotalCount.ToString("N0") total records</p>
+    </div>
+    <a class="btn btn-secondary" asp-action="Index">Back to Operations</a>
+</div>
+
+<div class="card filter-card">
+    <form method="get" class="filter-form">
+        <div class="filter-grid">
+            <label>Outcome
+                <select name="outcome" class="form-control">
+                    <option value="">All</option>
+                    <option value="Success" selected="@(filter.Outcome == "Success")">Success</option>
+                    <option value="Fail" selected="@(filter.Outcome == "Fail")">Fail</option>
+                </select>
+            </label>
+            <label>Service
+                <select name="serviceId" class="form-control">
+                    <option value="">All</option>
+                    @foreach (var s in services)
+                    {
+                        <option value="@s.Id" selected="@(filter.ServiceId == (int)s.Id)">@s.Name (@s.Version)</option>
+                    }
+                </select>
+            </label>
+            <label>Status
+                <input type="number" name="statusCode" value="@filter.StatusCode" class="form-control" placeholder="e.g. 401" />
+            </label>
+            <label>User ID
+                <input type="number" name="userId" value="@filter.UserId" class="form-control" />
+            </label>
+            <label>From
+                <input type="date" name="from" value="@filter.From?.ToString("yyyy-MM-dd")" class="form-control" />
+            </label>
+            <label>To
+                <input type="date" name="to" value="@filter.To?.ToString("yyyy-MM-dd")" class="form-control" />
+            </label>
+            <label>Search
+                <input type="text" name="search" value="@filter.Search" class="form-control" placeholder="user, service, path, IP, CID..." />
+            </label>
+        </div>
+        <div class="actions" style="margin-top: 1rem;">
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-secondary" asp-action="ServiceCalls">Clear</a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 1rem;">
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Time (UTC)</th>
+            <th>User</th>
+            <th>Service</th>
+            <th>Endpoint</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Outcome</th>
+            <th>Latency</th>
+            <th>IP</th>
+            <th>Correlation ID</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var call in Model.Items)
+        {
+            <tr>
+                <td class="mono">@call.OccurredAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td>@call.UserName</td>
+                <td>@call.ServiceName</td>
+                <td class="truncate" title="@call.EndpointPath">@call.EndpointPath</td>
+                <td>@call.Method</td>
+                <td>@call.StatusCode</td>
+                <td><span class="badge @(call.Outcome == "Success" ? "badge-success" : "badge-danger")">@call.Outcome</span></td>
+                <td>@call.ElapsedMs ms</td>
+                <td class="mono">@(call.IpAddress ?? "-")</td>
+                <td class="mono truncate" title="@call.CorrelationId">@(call.CorrelationId ?? "-")</td>
+            </tr>
+        }
+        @if (!Model.Items.Any())
+        {
+            <tr><td colspan="10" class="empty-row">No matching service calls.</td></tr>
+        }
+        </tbody>
+    </table>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="pagination">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-sm btn-secondary" href="@BuildPageUrl(Model.Page - 1)">Previous</a>
+            }
+            <span class="text-muted">Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-sm btn-secondary" href="@BuildPageUrl(Model.Page + 1)">Next</a>
+            }
+        </div>
+    }
+</div>
+
+@functions {
+    string BuildPageUrl(int page)
+    {
+        var filter = (ServiceCallFilter)ViewBag.Filter;
+        var q = new Dictionary<string, string?> {
+            ["page"] = page.ToString(),
+            ["outcome"] = filter.Outcome,
+            ["serviceId"] = filter.ServiceId?.ToString(),
+            ["userId"] = filter.UserId?.ToString(),
+            ["statusCode"] = filter.StatusCode?.ToString(),
+            ["from"] = filter.From?.ToString("yyyy-MM-dd"),
+            ["to"] = filter.To?.ToString("yyyy-MM-dd"),
+            ["search"] = filter.Search
+        };
+        var qs = string.Join("&", q.Where(kv => !string.IsNullOrEmpty(kv.Value)).Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value!)}"));
+        return "?" + qs;
+    }
+}
