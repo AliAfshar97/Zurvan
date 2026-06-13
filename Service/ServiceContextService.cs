@@ -5,13 +5,14 @@ namespace Zurvan.Service;
 
 public class ServiceContextService(
     ServiceContextRepository serviceContextRepository,
-    MemoryCacheService memoryCacheService)
+    RedisCacheService redisCacheService)
 {
     public async Task<Entities.Service?> GetServiceByServiceName(string serviceName, string version)
     {
-        var cacheKey = $"service:{serviceName}:{version}";
+        var cacheKey = $"service:{serviceName.ToLowerInvariant()}:{version.ToLowerInvariant()}";
 
-        if (memoryCacheService.MemoryCacheTryGet(cacheKey, out Entities.Service? cachedService))
+        var cachedService = await redisCacheService.TryGetAsync<Entities.Service>(cacheKey);
+        if (cachedService is not null)
         {
             return cachedService;
         }
@@ -21,7 +22,7 @@ public class ServiceContextService(
 
         if (service != null)
         {
-            memoryCacheService.MemoryCacheSet(cacheKey, service);
+            await redisCacheService.SetAsync(cacheKey, service);
         }
 
         return service;
@@ -29,28 +30,32 @@ public class ServiceContextService(
 
     public async Task<IList<Entities.Service>?> GetServices()
     {
-        var cacheKey = $"service:Services";
+        const string cacheKey = "service:Services";
 
-        if (memoryCacheService.MemoryCacheTryGet(cacheKey, out IList<Entities.Service>? cachedService))
+        var cachedServices = await redisCacheService.TryGetAsync<IList<Entities.Service>>(cacheKey);
+        if (cachedServices is not null)
         {
-            return cachedService;
+            return cachedServices;
         }
 
-        var service = await serviceContextRepository
-            .GetServices();
+        var services = await serviceContextRepository.GetServices();
 
-        if (service.Any())
+        if (services.Any())
         {
-            memoryCacheService.MemoryCacheSet(cacheKey, service);
+            await redisCacheService.SetAsync(cacheKey, services);
         }
 
-        return service;
+        return services;
     }
-
 
     public async Task<Entities.Service> AddService(Entities.Service service)
     {
         var result = await serviceContextRepository.AddService(service);
+
+        await redisCacheService.RemoveAsync("service:Services");
+        await redisCacheService.RemoveAsync(
+            $"service:{result.Name.ToLowerInvariant()}:{result.Version.ToLowerInvariant()}");
+
         return result;
     }
 }

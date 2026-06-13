@@ -1,0 +1,29 @@
+@model IList<SecurityScheme>
+@{
+    ViewData["Title"] = "Security Schemes";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Security Schemes</h1>
+    <a class="btn btn-primary" asp-action="Create">Add Scheme</a>
+</div>
+
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Handler</th><th>Description</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var scheme in Model)
+        {
+            <tr>
+                <td><strong>@scheme.Name</strong></td>
+                <td>@scheme.Handler</td>
+                <td>@scheme.Description</td>
+                <td class="actions">
+                    <a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@scheme.Id">Edit</a>
+                    <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@scheme.Id">Delete</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

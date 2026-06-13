@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Zurvan Admin</title>
+    <link rel="stylesheet" href="~/css/admin.css" />
+</head>
+<body>
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <div class="brand">Zurvan</div>
+        <div class="brand-sub">ESB Administration</div>
+
+        <div class="nav-section">Overview</div>
+        <a class="nav-link" asp-area="Admin" asp-controller="Home" asp-action="Index">Dashboard</a>
+
+        <div class="nav-section">Gateway</div>
+        <a class="nav-link" asp-area="Admin" asp-controller="Services" asp-action="Index">Services</a>
+        <a class="nav-link" asp-area="Admin" asp-controller="SecuritySchemes" asp-action="Index">Security Schemes</a>
+        <a class="nav-link" asp-area="Admin" asp-controller="ServiceSecuritySchemes" asp-action="Index">Service Security</a>
+
+        <div class="nav-section">Access</div>
+        <a class="nav-link" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
+        <a class="nav-link" asp-area="Admin" asp-controller="SubscriptionSchemas" asp-action="Index">Subscription Plans</a>
+        <a class="nav-link" asp-area="Admin" asp-controller="UserSubscriptions" asp-action="Index">User Subscriptions</a>
+    </aside>
+
+    <main class="admin-main">
+        @RenderBody()
+    </main>
+</div>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

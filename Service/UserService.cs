@@ -4,13 +4,14 @@ using Zurvan.Repository;
 
 namespace Zurvan.Service;
 
-public class UserService(UserRepository userRepository, MemoryCacheService memoryCacheService)
+public class UserService(UserRepository userRepository, RedisCacheService redisCacheService)
 {
     public async Task<User?> GetUserByApiKey(string key)
     {
         var cacheKey = $"user-key:{key}";
 
-        if (memoryCacheService.MemoryCacheTryGet(cacheKey, out User? cached))
+        var cached = await redisCacheService.TryGetAsync<User>(cacheKey);
+        if (cached is not null)
         {
             return cached;
         }
@@ -19,29 +20,31 @@ public class UserService(UserRepository userRepository, MemoryCacheService memor
 
         if (user != null)
         {
-            memoryCacheService.MemoryCacheSet(cacheKey, user);
+            await redisCacheService.SetAsync(cacheKey, user);
         }
+
         return user;
     }
-
-
 
     public async Task<User?> GetUserById(int id)
     {
         var cacheKey = $"user-id:{id}";
 
-        if (memoryCacheService.MemoryCacheTryGet<User>(cacheKey, out var value)) return value;
+        var cached = await redisCacheService.TryGetAsync<User>(cacheKey);
+        if (cached is not null)
+        {
+            return cached;
+        }
 
         var user = await userRepository.GetUserById(id);
-        
+
         if (user != null)
         {
-            memoryCacheService.MemoryCacheSet(cacheKey, user);
+            await redisCacheService.SetAsync(cacheKey, user);
         }
+
         return user;
     }
-
-    
 
     public async Task<User?> GetUserByUsername(string username)
     {

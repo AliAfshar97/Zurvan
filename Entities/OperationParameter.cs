@@ -3,6 +3,8 @@
 public class OperationParameter
 {
     public int Id { get; set; }
+    public int? OperationId { get; set; }
+    public Operation? Operation { get; set; }
     public string Name { get; set; }
     //public string Type { get; set; }
     public string In { get; set; }

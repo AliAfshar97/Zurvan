@@ -1,0 +1,51 @@
+@model ServiceFormViewModel
+
+<div class="form-grid">
+    <div class="form-group">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="DisplayName"></label>
+        <input asp-for="DisplayName" class="form-control" />
+        <span asp-validation-for="DisplayName" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Version"></label>
+        <input asp-for="Version" class="form-control" />
+        <span asp-validation-for="Version" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="TargetUrl"></label>
+        <input asp-for="TargetUrl" class="form-control" />
+        <span asp-validation-for="TargetUrl" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Protocol"></label>
+        <input asp-for="Protocol" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Type"></label>
+        <input asp-for="Type" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="ServiceSecuritySchemeId"></label>
+        <select asp-for="ServiceSecuritySchemeId" asp-items="Model.SecuritySchemeOptions" class="form-control"></select>
+    </div>
+</div>
+
+<div class="form-grid" style="margin-top: 1rem;">
+    <div class="form-check">
+        <input asp-for="IsActive" />
+        <label asp-for="IsActive"></label>
+    </div>
+    <div class="form-check">
+        <input asp-for="Visible" />
+        <label asp-for="Visible"></label>
+    </div>
+    <div class="form-check">
+        <input asp-for="RequiresSubscription" />
+        <label asp-for="RequiresSubscription"></label>
+    </div>
+</div>

@@ -14,6 +14,7 @@ public class Service
     public bool Visible { get; set; } = true;
     public bool? Tag { get; set; }
     
+    public int? ServiceSecuritySchemeId { get; set; }
     public ServiceSecurityScheme? ServiceSecurityScheme { get; set; }
     public bool RequiresSubscription { get; set; } = true;
     public ICollection<Operation> Operations { get; set; }

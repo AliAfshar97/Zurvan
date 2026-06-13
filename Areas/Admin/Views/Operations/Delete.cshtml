@@ -1,0 +1,17 @@
+@model Operation
+@{
+    ViewData["Title"] = "Delete Operation";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Delete Operation</h1>
+</div>
+
+<div class="card">
+    <p>Delete <strong>@Model.HttpMethod @Model.Path</strong>?</p>
+    <form asp-action="Delete" method="post" class="actions" style="margin-top: 1rem;">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a class="btn btn-secondary" asp-controller="Services" asp-action="Details" asp-route-id="@Model.ServiceId">Cancel</a>
+    </form>
+</div>

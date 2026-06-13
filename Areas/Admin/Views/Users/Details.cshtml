@@ -1,0 +1,78 @@
+@model User
+@{
+    ViewData["Title"] = Model.UserName;
+}
+
+<div class="page-header">
+    <h1 class="page-title">@Model.UserName</h1>
+    <div class="actions">
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+        <a class="btn btn-secondary" asp-action="Index">Back</a>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table">
+        <tr><th>Full Name</th><td>@(Model.FullName ?? "-")</td></tr>
+        <tr><th>Organ</th><td>@(Model.Organ ?? "-")</td></tr>
+        <tr><th>Mobile</th><td>@(Model.Mobile ?? "-")</td></tr>
+        <tr><th>Active</th><td>@(Model.IsActive ? "Yes" : "No")</td></tr>
+    </table>
+</div>
+
+<div class="card">
+    <div class="page-header" style="margin-bottom: 0.5rem;">
+        <h3>API Keys</h3>
+        <form asp-action="GenerateApiKey" method="post">
+            <input type="hidden" name="userId" value="@Model.Id" />
+            <button type="submit" class="btn btn-primary btn-sm">Generate Key</button>
+        </form>
+    </div>
+    @if (Model.ApiKeys?.Any() == true)
+    {
+        <table class="table">
+            <thead><tr><th>Key</th><th>Expires</th><th>Active</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var key in Model.ApiKeys)
+            {
+                <tr>
+                    <td><code>@key.Key</code></td>
+                    <td>@key.ExpiresAt.ToString("u")</td>
+                    <td>@(key.IsActive ? "Yes" : "No")</td>
+                    <td>
+                        <form asp-action="RevokeApiKey" method="post">
+                            <input type="hidden" name="apiKeyId" value="@key.Id" />
+                            <input type="hidden" name="userId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-sm btn-danger">Revoke</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted">No API keys issued.</p>
+    }
+</div>
+
+<div class="card">
+    <h3>Subscriptions (@(Model.UserSubscriptions?.Count ?? 0))</h3>
+    @if (Model.UserSubscriptions?.Any() == true)
+    {
+        <table class="table">
+            <thead><tr><th>Service ID</th><th>Active</th><th>Expires</th></tr></thead>
+            <tbody>
+            @foreach (var sub in Model.UserSubscriptions)
+            {
+                <tr>
+                    <td>@sub.ServiceId</td>
+                    <td>@(sub.Active ? "Yes" : "No")</td>
+                    <td>@sub.ExpireDate.ToString("u")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>

@@ -16,6 +16,7 @@ using Zurvan.Exceptions;
 using Zurvan.Handler;
 using Zurvan.Middleware;
 using Zurvan.Repository;
+using Zurvan.Repository.Admin;
 using Zurvan.Security.PasswordHashing;
 using Zurvan.Service;
 using Zurvan.Swagger;
@@ -46,6 +47,11 @@ public class Program
         Log.Logger = new LoggerConfiguration()
             .ReadFrom.Configuration(builder.Configuration)
             .Enrich.FromLogContext()
+
+
+            // =========================
+            // 🟢 Todo : Audit LOGS
+            // =========================
 
             // =========================
             // 🟢 API LOGS
@@ -114,16 +120,17 @@ public class Program
         var services = builder.Services;
         var config = builder.Configuration;
 
-        services.AddControllers();
+        services.AddControllersWithViews();
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen();
-        services.AddMemoryCache();
-        //builder.Services.AddStackExchangeRedisCache(options =>
-        //{
-        //    options.Configuration = "localhost:6379";
-        //    options.InstanceName = "esb:";
-        //});
-        services.AddScoped<MemoryCacheService>();
+        services.AddStackExchangeRedisCache(options =>
+        {
+            var redis = config.GetSection("Redis").Get<Config.Redis>()
+                ?? throw new InvalidOperationException("Redis configuration is missing.");
+            options.Configuration = redis.Configuration;
+            options.InstanceName = redis.InstanceName;
+        });
+        services.AddSingleton<RedisCacheService>();
         services.AddTransient<LoggingHandler>();
 
         // DbContext
@@ -153,6 +160,10 @@ public class Program
         services.AddScoped<UserService>();
         services.AddScoped<ServiceContextRepository>();
         services.AddScoped<ServiceContextService>();
+        services.AddScoped<ServiceAdminRepository>();
+        services.AddScoped<UserAdminRepository>();
+        services.AddScoped<SecurityAdminRepository>();
+        services.AddScoped<SubscriptionAdminRepository>();
         services.AddScoped<SwaggerBuilder>();
         services.AddScoped<IPasswordHasher,Argon2PasswordHasher>();
 
@@ -248,6 +259,8 @@ public class Program
                 );
         }
 
+        app.UseStaticFiles();
+
         app.MapGet("/swagger/dynamic.json", async (SwaggerBuilder builder) =>
         {
             var doc = await builder.BuildOpenApi();
@@ -270,6 +283,10 @@ public class Program
 
             zurvan.UseEndpoints(endpoints =>
             {
+                endpoints.MapAreaControllerRoute(
+                    name: "admin",
+                    areaName: "Admin",
+                    pattern: "Zurvan/admin/{controller=Home}/{action=Index}/{id?}");
                 endpoints.MapControllers();
             });
         });

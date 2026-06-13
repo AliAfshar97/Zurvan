@@ -1,0 +1,103 @@
+@model OperationFormViewModel
+@{
+    ViewData["Title"] = "Edit Operation";
+    var operation = ViewBag.Operation as Operation;
+}
+
+<div class="page-header">
+    <h1 class="page-title">Edit Operation</h1>
+    <a class="btn btn-secondary" asp-controller="Services" asp-action="Details" asp-route-id="@Model.ServiceId">Back to Service</a>
+</div>
+
+<div class="card">
+    <form asp-action="Edit" method="post">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ServiceId" />
+        <partial name="_Form" />
+        <div class="actions" style="margin-top: 1.5rem;">
+            <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+    </form>
+</div>
+
+@if (operation != null)
+{
+    <div class="card">
+        <h3>Headers</h3>
+        @if (operation.Headers?.Any() == true)
+        {
+            <table class="table sub-table">
+                <thead><tr><th>Name</th><th>Value</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var header in operation.Headers)
+                {
+                    <tr>
+                        <td>@header.Name</td>
+                        <td>@header.Value</td>
+                        <td>
+                            <form asp-action="DeleteHeader" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="headerId" value="@header.Id" />
+                                <input type="hidden" name="operationId" value="@operation.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        <form asp-action="AddHeader" method="post" class="form-grid" style="margin-top: 1rem;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="operationId" value="@operation.Id" />
+            <div class="form-group"><label>Name</label><input name="name" class="form-control" required /></div>
+            <div class="form-group"><label>Value</label><input name="value" class="form-control" required /></div>
+            <div class="form-group"><label>Description</label><input name="description" class="form-control" /></div>
+            <div class="form-group" style="align-self: end;"><button type="submit" class="btn btn-secondary">Add Header</button></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Parameters</h3>
+        @if (operation.Parameters?.Any() == true)
+        {
+            <table class="table sub-table">
+                <thead><tr><th>Name</th><th>In</th><th>Type</th><th>Required</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var param in operation.Parameters)
+                {
+                    <tr>
+                        <td>@param.Name</td>
+                        <td>@param.In</td>
+                        <td>@(param.Type ?? "-")</td>
+                        <td>@(param.Required ? "Yes" : "No")</td>
+                        <td>
+                            <form asp-action="DeleteParameter" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="parameterId" value="@param.Id" />
+                                <input type="hidden" name="operationId" value="@operation.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        <form asp-action="AddParameter" method="post" class="form-grid" style="margin-top: 1rem;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="operationId" value="@operation.Id" />
+            <div class="form-group"><label>Name</label><input name="name" class="form-control" required /></div>
+            <div class="form-group"><label>In</label><input name="paramIn" class="form-control" value="query" required /></div>
+            <div class="form-group"><label>Type</label><input name="type" class="form-control" /></div>
+            <div class="form-group"><label>Format</label><input name="format" class="form-control" /></div>
+            <div class="form-group"><label>Default</label><input name="defaultValue" class="form-control" /></div>
+            <div class="form-check"><input type="checkbox" name="required" value="true" /><label>Required</label></div>
+            <div class="form-group" style="align-self: end;"><button type="submit" class="btn btn-secondary">Add Parameter</button></div>
+        </form>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

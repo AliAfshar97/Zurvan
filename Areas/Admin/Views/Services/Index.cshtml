@@ -1,0 +1,51 @@
+@model IList<Zurvan.Entities.Service>
+@{
+    ViewData["Title"] = "Services";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Services</h1>
+    <a class="btn btn-primary" asp-action="Create">Add Service</a>
+</div>
+
+<div class="card">
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Version</th>
+            <th>Target URL</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var service in Model)
+        {
+            <tr>
+                <td>
+                    <strong>@service.DisplayName</strong><br />
+                    <span class="text-muted">@service.Name</span>
+                </td>
+                <td><span class="badge badge-info">@service.Version</span></td>
+                <td>@service.TargetUrl</td>
+                <td>
+                    @if (service.IsActive)
+                    {
+                        <span class="badge badge-success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-muted">Inactive</span>
+                    }
+                </td>
+                <td class="actions">
+                    <a class="btn btn-sm btn-secondary" asp-action="Details" asp-route-id="@service.Id">Details</a>
+                    <a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@service.Id">Edit</a>
+                    <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@service.Id">Delete</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

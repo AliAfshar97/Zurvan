@@ -1,0 +1,24 @@
+@model UserSubscriptionFormViewModel
+
+<div class="form-grid">
+    <div class="form-group">
+        <label asp-for="UserId"></label>
+        <select asp-for="UserId" asp-items="Model.UserOptions" class="form-control"></select>
+    </div>
+    <div class="form-group">
+        <label asp-for="ServiceId"></label>
+        <select asp-for="ServiceId" asp-items="Model.ServiceOptions" class="form-control"></select>
+    </div>
+    <div class="form-group">
+        <label asp-for="SubscriptionSchemaId"></label>
+        <select asp-for="SubscriptionSchemaId" asp-items="Model.SchemaOptions" class="form-control"></select>
+    </div>
+    <div class="form-group">
+        <label asp-for="ExpireDate"></label>
+        <input asp-for="ExpireDate" class="form-control" type="date" />
+    </div>
+</div>
+<div class="form-grid" style="margin-top: 1rem;">
+    <div class="form-check"><input asp-for="Active" /><label asp-for="Active"></label></div>
+    <div class="form-check"><input asp-for="Confirmed" /><label asp-for="Confirmed"></label></div>
+</div>

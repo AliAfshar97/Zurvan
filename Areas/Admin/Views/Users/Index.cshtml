@@ -1,0 +1,36 @@
+@model IList<User>
+@{
+    ViewData["Title"] = "Users";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Users</h1>
+    <a class="btn btn-primary" asp-action="Create">Add User</a>
+</div>
+
+<div class="card">
+    <table class="table">
+        <thead>
+        <tr><th>Username</th><th>Full Name</th><th>Organ</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td><strong>@user.UserName</strong></td>
+                <td>@(user.FullName ?? user.Name ?? "-")</td>
+                <td>@(user.Organ ?? "-")</td>
+                <td>
+                    @if (user.IsActive) { <span class="badge badge-success">Active</span> }
+                    else { <span class="badge badge-muted">Inactive</span> }
+                </td>
+                <td class="actions">
+                    <a class="btn btn-sm btn-secondary" asp-action="Details" asp-route-id="@user.Id">Details</a>
+                    <a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@user.Id">Edit</a>
+                    <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@user.Id">Delete</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

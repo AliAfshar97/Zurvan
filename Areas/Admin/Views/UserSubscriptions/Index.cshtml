@@ -1,0 +1,30 @@
+@model IList<UserSubscription>
+@{ ViewData["Title"] = "User Subscriptions"; }
+<div class="page-header">
+    <h1 class="page-title">User Subscriptions</h1>
+    <a class="btn btn-primary" asp-action="Create">Assign Subscription</a>
+</div>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>User</th><th>Service</th><th>Plan</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var sub in Model)
+        {
+            <tr>
+                <td>@(sub.User?.UserName ?? "-")</td>
+                <td>@(sub.Service?.DisplayName ?? sub.ServiceId.ToString())</td>
+                <td>@(sub.SubscriptionSchema?.Name ?? "-")</td>
+                <td>@sub.ExpireDate.ToString("yyyy-MM-dd")</td>
+                <td>
+                    @if (sub.Active) { <span class="badge badge-success">Active</span> }
+                    else { <span class="badge badge-muted">Inactive</span> }
+                </td>
+                <td class="actions">
+                    <a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@sub.Id">Edit</a>
+                    <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@sub.Id">Delete</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

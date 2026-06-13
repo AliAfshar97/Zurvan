@@ -1,0 +1,36 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Dashboard</h1>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">@Model.ServiceCount</div>
+        <div class="stat-label">Services</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@Model.OperationCount</div>
+        <div class="stat-label">Operations</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@Model.UserCount</div>
+        <div class="stat-label">Users</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">@Model.SubscriptionCount</div>
+        <div class="stat-label">Subscriptions</div>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <h3>Quick Actions</h3>
+    <div class="actions" style="margin-top: 1rem;">
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="Services" asp-action="Create">New Service</a>
+        <a class="btn btn-secondary" asp-area="Admin" asp-controller="Users" asp-action="Create">New User</a>
+        <a class="btn btn-secondary" asp-area="Admin" asp-controller="UserSubscriptions" asp-action="Create">Assign Subscription</a>
+    </div>
+</div>

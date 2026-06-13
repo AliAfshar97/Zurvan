@@ -7,6 +7,7 @@
         public Gateway Gateway { get; set; }
         public Security Security { get; set; }
         public CacheSetting CacheSetting { get; set; }
+        public Redis Redis { get; set; }
     }
 
     public class ConnectionStrings
@@ -76,6 +77,12 @@
     {
         public int AbsoluteExpirationSeconds { get; set; }
         public int SlidingExpirationSeconds { get; set; }
+    }
+
+    public class Redis
+    {
+        public string Configuration { get; set; }
+        public string InstanceName { get; set; }
     }
 
     public class Security

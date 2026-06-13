@@ -1,0 +1,11 @@
+@model SubscriptionSchemaFormViewModel
+@{ ViewData["Title"] = "Edit Plan"; }
+<div class="page-header"><h1 class="page-title">Edit Subscription Plan</h1></div>
+<div class="card">
+    <form asp-action="Edit" method="post">
+        <input type="hidden" asp-for="Id" />
+        <div class="form-group"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /></div>
+        <div class="form-group" style="margin-top: 1rem;"><label asp-for="Count"></label><input asp-for="Count" class="form-control" type="number" /></div>
+        <div class="actions" style="margin-top: 1rem;"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-secondary" asp-action="Index">Cancel</a></div>
+    </form>
+</div>

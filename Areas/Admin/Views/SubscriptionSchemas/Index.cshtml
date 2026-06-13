@@ -1,0 +1,24 @@
+@model IList<SubscriptionSchema>
+@{ ViewData["Title"] = "Subscription Plans"; }
+<div class="page-header">
+    <h1 class="page-title">Subscription Plans</h1>
+    <a class="btn btn-primary" asp-action="Create">Add Plan</a>
+</div>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Count</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var schema in Model)
+        {
+            <tr>
+                <td><strong>@schema.Name</strong></td>
+                <td>@schema.Count</td>
+                <td class="actions">
+                    <a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@schema.Id">Edit</a>
+                    <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@schema.Id">Delete</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

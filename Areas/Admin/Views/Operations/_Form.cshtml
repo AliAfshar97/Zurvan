@@ -1,0 +1,40 @@
+@model OperationFormViewModel
+
+<div class="form-grid">
+    <div class="form-group">
+        <label asp-for="HttpMethod"></label>
+        <select asp-for="HttpMethod" asp-items="Model.HttpMethodOptions" class="form-control"></select>
+    </div>
+    <div class="form-group">
+        <label asp-for="Path"></label>
+        <input asp-for="Path" class="form-control" placeholder="/users/{id}" />
+        <span asp-validation-for="Path" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Summary"></label>
+        <input asp-for="Summary" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Priority"></label>
+        <input asp-for="Priority" class="form-control" type="number" />
+    </div>
+    <div class="form-group">
+        <label asp-for="TimeOut"></label>
+        <input asp-for="TimeOut" class="form-control" type="number" />
+    </div>
+</div>
+
+<div class="form-group" style="margin-top: 1rem;">
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+</div>
+
+<div class="form-group" style="margin-top: 1rem;">
+    <label asp-for="RequestBody"></label>
+    <textarea asp-for="RequestBody" class="form-control" rows="3"></textarea>
+</div>
+
+<div class="form-group" style="margin-top: 1rem;">
+    <label asp-for="ResponseBody"></label>
+    <textarea asp-for="ResponseBody" class="form-control" rows="3"></textarea>
+</div>

@@ -1,0 +1,11 @@
+@model SubscriptionSchema
+@{ ViewData["Title"] = "Delete Plan"; }
+<div class="page-header"><h1 class="page-title">Delete Plan</h1></div>
+<div class="card">
+    <p>Delete plan <strong>@Model.Name</strong>?</p>
+    <form asp-action="Delete" method="post" class="actions" style="margin-top: 1rem;">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a class="btn btn-secondary" asp-action="Index">Cancel</a>
+    </form>
+</div>
