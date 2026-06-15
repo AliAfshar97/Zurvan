@@ -46,10 +46,28 @@ public class ServiceAdminRepository(EsbDbContext db)
         await db.SaveChangesAsync();
     }
 
+    public Task<List<Operation>> GetAllOperationsAsync() =>
+        db.Operations
+            .AsNoTracking()
+            .Include(o => o.Service)
+            .OrderBy(o => o.Service!.Name)
+            .ThenBy(o => o.Service!.Version)
+            .ThenBy(o => o.Priority)
+            .ThenBy(o => o.Path)
+            .ToListAsync();
+
     public Task<Operation?> GetOperationAsync(int id) =>
         db.Operations
             .Include(o => o.Headers)
             .Include(o => o.Parameters)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+    public Task<Operation?> GetOperationWithServiceAsync(int id) =>
+        db.Operations
+            .AsNoTracking()
+            .Include(o => o.Headers)
+            .Include(o => o.Parameters)
+            .Include(o => o.Service)
             .FirstOrDefaultAsync(o => o.Id == id);
 
     public async Task<Operation> CreateOperationAsync(Operation operation)

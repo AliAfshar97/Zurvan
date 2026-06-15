@@ -86,10 +86,16 @@ public class AdminMonitoringService(EsbDbContext db)
         return await BuildServiceHealthAsync(ct);
     }
 
+    public async Task<IReadOnlyList<OperationTrafficDto>> GetOperationTrafficAsync(CancellationToken ct = default)
+    {
+        return await BuildOperationTrafficAsync(ct);
+    }
+
     private async Task<OperationsCenterDto> BuildOperationsCenterAsync(CancellationToken ct)
     {
         var live = await BuildLiveStatsAsync(ct);
         var services = await BuildServiceHealthAsync(ct);
+        var operations = await BuildOperationTrafficAsync(ct);
         var threats = await DetectThreatsAsync(ct);
 
         var recentCalls = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
@@ -133,6 +139,7 @@ public class AdminMonitoringService(EsbDbContext db)
                 GeneratedAt = live.GeneratedAt
             },
             Services = services,
+            Operations = operations,
             Threats = threats,
             RecentCalls = recentCalls,
             RecentAudit = recentAudit,
@@ -250,6 +257,68 @@ public class AdminMonitoringService(EsbDbContext db)
         }
 
         return results;
+    }
+
+    private async Task<IReadOnlyList<OperationTrafficDto>> BuildOperationTrafficAsync(CancellationToken ct)
+    {
+        var hourAgo = DateTime.UtcNow.AddHours(-1);
+
+        var registered = await (
+            from op in db.Operations.AsNoTracking()
+            join svc in db.Services.AsNoTracking() on op.ServiceId equals svc.Id
+            orderby svc.Name, svc.Version, op.Priority, op.Path
+            select new
+            {
+                op.Id,
+                op.Path,
+                op.HttpMethod,
+                ServiceName = svc.Name,
+                ServiceVersion = svc.Version
+            }).ToListAsync(ct);
+
+        var callStats = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+            .Where(x => x.OccurredAt >= hourAgo && x.OperationId != null)
+            .GroupBy(x => x.OperationId!.Value)
+            .Select(g => new
+            {
+                OperationId = g.Key,
+                Calls = g.Count(),
+                Fails = g.Count(x => x.Outcome == "Fail"),
+                AvgLatency = (int)g.Average(x => (double)x.ElapsedMs),
+                LastCall = g.Max(x => x.OccurredAt)
+            })
+            .ToListAsync(ct);
+
+        var statsByOperation = callStats.ToDictionary(x => x.OperationId);
+
+        var results = registered.Select(op =>
+        {
+            statsByOperation.TryGetValue(op.Id, out var stat);
+            var calls = stat?.Calls ?? 0;
+            var fails = stat?.Fails ?? 0;
+            var failRate = calls == 0 ? 0 : Math.Round(fails * 100.0 / calls, 1);
+
+            return new OperationTrafficDto
+            {
+                OperationId = op.Id,
+                ServiceName = op.ServiceName,
+                ServiceVersion = op.ServiceVersion,
+                HttpMethod = op.HttpMethod,
+                Path = op.Path,
+                CallsLastHour = calls,
+                FailLastHour = fails,
+                FailRate = failRate,
+                AvgLatencyMs = stat?.AvgLatency ?? 0,
+                LastCallAt = stat?.LastCall,
+                Status = DetermineHealthStatus(true, calls, failRate)
+            };
+        }).ToList();
+
+        return results
+            .OrderByDescending(x => x.CallsLastHour)
+            .ThenBy(x => x.ServiceName)
+            .ThenBy(x => x.Path)
+            .ToList();
     }
 
     private async Task<IReadOnlyList<ThreatAlertDto>> DetectThreatsAsync(CancellationToken ct)

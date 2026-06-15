@@ -50,6 +50,7 @@
                     <td>@(op.Summary ?? "-")</td>
                     <td>@op.TimeOut s</td>
                     <td class="actions">
+                        <a class="btn btn-sm btn-primary" asp-controller="Operations" asp-action="Details" asp-route-id="@op.Id">Test</a>
                         <a class="btn btn-sm btn-secondary" asp-controller="Operations" asp-action="Edit" asp-route-id="@op.Id">Edit</a>
                         <a class="btn btn-sm btn-danger" asp-controller="Operations" asp-action="Delete" asp-route-id="@op.Id">Delete</a>
                     </td>

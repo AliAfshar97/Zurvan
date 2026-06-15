@@ -28,6 +28,12 @@ public class MonitoringController(AdminMonitoringService monitoring, EsbDbContex
         return View(await monitoring.GetServiceHealthAsync());
     }
 
+    public async Task<IActionResult> Operations()
+    {
+        ViewData["ActiveNav"] = "operation-traffic";
+        return View(await monitoring.GetOperationTrafficAsync());
+    }
+
     public async Task<IActionResult> ServiceCalls(
         string? outcome, int? serviceId, int? userId, int? statusCode, string? search,
         DateTime? from, DateTime? to, int page = 1)

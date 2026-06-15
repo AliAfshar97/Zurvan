@@ -4,6 +4,7 @@ public sealed class OperationsCenterDto
 {
     public LiveStatsDto Live { get; init; } = new();
     public IReadOnlyList<ServiceHealthDto> Services { get; init; } = [];
+    public IReadOnlyList<OperationTrafficDto> Operations { get; init; } = [];
     public IReadOnlyList<ThreatAlertDto> Threats { get; init; } = [];
     public IReadOnlyList<AdminServiceCallDto> RecentCalls { get; init; } = [];
     public IReadOnlyList<AdminAuditLogDto> RecentAudit { get; init; } = [];
@@ -37,6 +38,21 @@ public sealed class ServiceHealthDto
     public double FailRate { get; init; }
     public int AvgLatencyMs { get; init; }
     public DateTime? LastCallAt { get; init; }
+}
+
+public sealed class OperationTrafficDto
+{
+    public int OperationId { get; init; }
+    public string ServiceName { get; init; } = "-";
+    public string ServiceVersion { get; init; } = "-";
+    public string HttpMethod { get; init; } = "-";
+    public string Path { get; init; } = "-";
+    public int CallsLastHour { get; init; }
+    public int FailLastHour { get; init; }
+    public double FailRate { get; init; }
+    public int AvgLatencyMs { get; init; }
+    public DateTime? LastCallAt { get; init; }
+    public string Status { get; init; } = "Idle";
 }
 
 public sealed class ThreatAlertDto

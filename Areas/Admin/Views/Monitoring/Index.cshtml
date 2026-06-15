@@ -16,6 +16,7 @@
         </p>
     </div>
     <div class="actions">
+        <a class="btn btn-secondary" asp-action="Operations">Operations</a>
         <a class="btn btn-secondary" asp-action="ServiceCalls">All Calls</a>
         <a class="btn btn-secondary" asp-action="Threats">Threats (@Model.Threats.Count)</a>
         <a class="btn btn-secondary" asp-action="AuditLogs">Audit Logs</a>
@@ -119,6 +120,57 @@
     </table>
 </div>
 
+<div class="card" style="margin-top: 1.5rem;">
+    <div class="card-header-row">
+        <h3>Operations</h3>
+        <a asp-action="Operations">View all (@Model.Operations.Count)</a>
+    </div>
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Service</th>
+            <th>Method</th>
+            <th>Endpoint</th>
+            <th>Status</th>
+            <th>Calls/hr</th>
+            <th>Fail rate</th>
+            <th>Latency</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var op in Model.Operations.Where(o => o.CallsLastHour > 0).Take(10))
+        {
+            <tr>
+                <td>@op.ServiceName <span class="text-muted">@op.ServiceVersion</span></td>
+                <td>@op.HttpMethod</td>
+                <td class="mono truncate" title="@op.Path">@op.Path</td>
+                <td><span class="health-badge health-@op.Status.ToLower()">@op.Status</span></td>
+                <td>@op.CallsLastHour</td>
+                <td>@op.FailRate%</td>
+                <td>@(op.AvgLatencyMs > 0 ? $"{op.AvgLatencyMs} ms" : "-")</td>
+            </tr>
+        }
+        @if (!Model.Operations.Any(o => o.CallsLastHour > 0))
+        {
+            <tr>
+                <td colspan="7" class="empty-row">
+                    No endpoint traffic in the last hour.
+                    @if (Model.Operations.Any())
+                    {
+                        <span>@Model.Operations.Count operation(s) registered — waiting for API calls.</span>
+                    }
+                    else
+                    {
+                        <a asp-controller="Services" asp-action="Index">Define operations</a>
+                        <span>under your services first.</span>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
 <div class="two-col-grid" style="margin-top: 1.5rem;">
     <div class="card">
         <div class="card-header-row">
@@ -131,6 +183,7 @@
                 <th>Time</th>
                 <th>User</th>
                 <th>Service</th>
+                <th>Endpoint</th>
                 <th>Status</th>
                 <th>Outcome</th>
             </tr>
@@ -142,6 +195,7 @@
                     <td class="mono">@call.OccurredAt.ToString("HH:mm:ss")</td>
                     <td>@call.UserName</td>
                     <td>@call.ServiceName</td>
+                    <td class="mono truncate" title="@call.EndpointPath">@call.EndpointPath</td>
                     <td>@call.StatusCode</td>
                     <td><span class="badge @(call.Outcome == "Success" ? "badge-success" : "badge-danger")">@call.Outcome</span></td>
                 </tr>

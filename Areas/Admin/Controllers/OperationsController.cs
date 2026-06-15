@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Options;
 using Zurvan.Cache;
+using Zurvan.Config;
 using Zurvan.Entities;
 using Zurvan.Repository.Admin;
 using Zurvan.Service.Admin;
@@ -10,17 +13,81 @@ namespace Zurvan.Areas.Admin.Controllers;
 [Area("Admin")]
 public class OperationsController(
     ServiceAdminRepository repository,
-    RedisCacheService cache) : Controller
+    RedisCacheService cache,
+    IOptions<AppSettings> options) : Controller
 {
-    public async Task<IActionResult> Create(int serviceId)
+    private readonly AppSettings _settings = options.Value;
+
+    public async Task<IActionResult> Index()
     {
-        var service = await repository.GetByIdAsync(serviceId);
+        ViewData["ActiveNav"] = "operations-mgmt";
+        var operations = await repository.GetAllOperationsAsync();
+        var baseUrl = BuildGatewayBaseUrl();
+
+        var model = operations.Select(op => new OperationListItemViewModel
+        {
+            Id = op.Id,
+            ServiceId = op.ServiceId,
+            ServiceDisplayName = op.Service?.DisplayName ?? op.Service?.Name ?? "-",
+            ServiceName = op.Service?.Name ?? "-",
+            ServiceVersion = op.Service?.Version ?? "-",
+            HttpMethod = op.HttpMethod,
+            Path = op.Path,
+            Summary = op.Summary,
+            Priority = op.Priority,
+            TimeOut = op.TimeOut,
+            GatewayUrl = BuildGatewayCallUrl(baseUrl, op.Service?.Name ?? "", op.Service?.Version ?? "", op.Path)
+        }).ToList();
+
+        ViewBag.Services = await repository.GetAllAsync();
+        return View(model);
+    }
+
+    public async Task<IActionResult> Details(int id)
+    {
+        ViewData["ActiveNav"] = "operations-mgmt";
+        var operation = await repository.GetOperationWithServiceAsync(id);
+        if (operation is null || operation.Service is null) return NotFound();
+
+        var baseUrl = BuildGatewayBaseUrl();
+        var model = new OperationTestViewModel
+        {
+            Operation = MapToViewModel(operation, operation.Service.DisplayName),
+            ServiceName = operation.Service.Name,
+            ServiceVersion = operation.Service.Version,
+            ServiceDisplayName = operation.Service.DisplayName,
+            TargetUrl = operation.Service.TargetUrl,
+            GatewayBaseUrl = baseUrl,
+            GatewayCallUrl = BuildGatewayCallUrl(baseUrl, operation.Service.Name, operation.Service.Version, operation.Path),
+            TokenUrl = $"{baseUrl}/Zurvan/auth/token"
+        };
+
+        return View(model);
+    }
+
+    public async Task<IActionResult> Create(int? serviceId)
+    {
+        ViewData["ActiveNav"] = "operations-mgmt";
+
+        if (!serviceId.HasValue)
+        {
+            ViewBag.Services = (await repository.GetAllAsync())
+                .Select(s => new SelectListItem($"{s.DisplayName} ({s.Name}/{s.Version})", s.Id.ToString()))
+                .ToList();
+            return View("SelectService");
+        }
+
+        var service = await repository.GetByIdAsync(serviceId.Value);
         if (service is null) return NotFound();
 
         return View(new OperationFormViewModel
         {
-            ServiceId = serviceId,
-            ServiceName = $"{service.DisplayName} ({service.Name}/{service.Version})"
+            ServiceId = serviceId.Value,
+            ServiceName = $"{service.DisplayName} ({service.Name}/{service.Version})",
+            Path = "/api/",
+            HttpMethod = "GET",
+            TimeOut = 30,
+            Priority = 0
         });
     }
 
@@ -37,16 +104,20 @@ public class OperationsController(
         await repository.CreateOperationAsync(operation);
         await ServiceCacheHelper.InvalidateAsync(cache, service);
 
-        return RedirectToAction("Details", "Services", new { id = model.ServiceId });
+        return RedirectToAction(nameof(Details), new { id = operation.Id });
     }
 
     public async Task<IActionResult> Edit(int id)
     {
+        ViewData["ActiveNav"] = "operations-mgmt";
         var operation = await repository.GetOperationAsync(id);
         if (operation is null) return NotFound();
 
         var service = await repository.GetByIdAsync(operation.ServiceId);
         ViewBag.Operation = operation;
+        ViewBag.GatewayCallUrl = service is null
+            ? ""
+            : BuildGatewayCallUrl(BuildGatewayBaseUrl(), service.Name, service.Version, operation.Path);
         return View(MapToViewModel(operation, service?.DisplayName ?? ""));
     }
 
@@ -67,11 +138,12 @@ public class OperationsController(
         if (service is not null)
             await ServiceCacheHelper.InvalidateAsync(cache, service);
 
-        return RedirectToAction("Details", "Services", new { id = operation.ServiceId });
+        return RedirectToAction(nameof(Details), new { id = operation.Id });
     }
 
     public async Task<IActionResult> Delete(int id)
     {
+        ViewData["ActiveNav"] = "operations-mgmt";
         var operation = await repository.GetOperationAsync(id);
         if (operation is null) return NotFound();
         return View(operation);
@@ -91,7 +163,7 @@ public class OperationsController(
         if (service is not null)
             await ServiceCacheHelper.InvalidateAsync(cache, service);
 
-        return RedirectToAction("Details", "Services", new { id = serviceId });
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]
@@ -113,7 +185,7 @@ public class OperationsController(
         if (service is not null)
             await ServiceCacheHelper.InvalidateAsync(cache, service);
 
-        return RedirectToAction("Edit", new { id = operationId });
+        return RedirectToAction(nameof(Edit), new { id = operationId });
     }
 
     [HttpPost]
@@ -130,7 +202,7 @@ public class OperationsController(
                 await ServiceCacheHelper.InvalidateAsync(cache, service);
         }
 
-        return RedirectToAction("Edit", new { id = operationId });
+        return RedirectToAction(nameof(Edit), new { id = operationId });
     }
 
     [HttpPost]
@@ -157,7 +229,7 @@ public class OperationsController(
         if (service is not null)
             await ServiceCacheHelper.InvalidateAsync(cache, service);
 
-        return RedirectToAction("Edit", new { id = operationId });
+        return RedirectToAction(nameof(Edit), new { id = operationId });
     }
 
     [HttpPost]
@@ -174,7 +246,19 @@ public class OperationsController(
                 await ServiceCacheHelper.InvalidateAsync(cache, service);
         }
 
-        return RedirectToAction("Edit", new { id = operationId });
+        return RedirectToAction(nameof(Edit), new { id = operationId });
+    }
+
+    private string BuildGatewayBaseUrl()
+    {
+        var port = _settings.Gateway.Listener.Port;
+        return $"http://localhost:{port}";
+    }
+
+    private static string BuildGatewayCallUrl(string baseUrl, string serviceName, string version, string path)
+    {
+        var cleanPath = path.StartsWith('/') ? path : "/" + path;
+        return $"{baseUrl}/{serviceName}/{version}{cleanPath}";
     }
 
     private static OperationFormViewModel MapToViewModel(Operation operation, string serviceName) => new()
@@ -201,7 +285,7 @@ public class OperationsController(
         operation.Path = model.Path.Trim();
         operation.HttpMethod = model.HttpMethod;
         operation.Summary = model.Summary;
-        operation.Description = model.Description;
+        operation.Description = operation.Description;
         operation.Priority = model.Priority;
         operation.TimeOut = model.TimeOut;
         operation.RequestBody = model.RequestBody;

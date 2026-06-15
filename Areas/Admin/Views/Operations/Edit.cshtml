@@ -6,8 +6,19 @@
 
 <div class="page-header">
     <h1 class="page-title">Edit Operation</h1>
-    <a class="btn btn-secondary" asp-controller="Services" asp-action="Details" asp-route-id="@Model.ServiceId">Back to Service</a>
+    <div class="actions">
+        <a class="btn btn-primary" asp-action="Details" asp-route-id="@Model.Id">Test API</a>
+        <a class="btn btn-secondary" asp-action="Index">All Operations</a>
+    </div>
 </div>
+
+@if (!string.IsNullOrEmpty(ViewBag.GatewayCallUrl as string))
+{
+    <div class="card" style="border-left: 4px solid #3b82f6;">
+        <strong>Gateway URL:</strong> <code>@ViewBag.GatewayCallUrl</code>
+        <span class="text-muted"> — see <a asp-action="Details" asp-route-id="@Model.Id">Test page</a> for curl samples.</span>
+    </div>
+}
 
 <div class="card">
     <form asp-action="Edit" method="post">

@@ -31,4 +31,10 @@ public class MonitoringApiController(AdminMonitoringService monitoring) : Contro
     {
         return Ok(await monitoring.GetServiceHealthAsync());
     }
+
+    [HttpGet("operations")]
+    public async Task<IActionResult> Operations()
+    {
+        return Ok(await monitoring.GetOperationTrafficAsync());
+    }
 }

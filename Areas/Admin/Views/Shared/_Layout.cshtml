@@ -18,15 +18,17 @@
         <div class="nav-section">Overview</div>
         <a class="nav-link @(activeNav == "dashboard" ? "active" : "")" asp-area="Admin" asp-controller="Home" asp-action="Index">Dashboard</a>
 
-        <div class="nav-section">Operations</div>
+        <div class="nav-section">Monitoring</div>
         <a class="nav-link @(activeNav == "operations" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="Index">Operations Center</a>
         <a class="nav-link @(activeNav == "service-calls" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="ServiceCalls">Service Call Logs</a>
         <a class="nav-link @(activeNav == "audit-logs" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="AuditLogs">Audit Logs</a>
         <a class="nav-link @(activeNav == "health" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="ServiceHealth">Service Health</a>
         <a class="nav-link @(activeNav == "threats" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="Threats">Threat Detection</a>
+        <a class="nav-link @(activeNav == "operation-traffic" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="Operations">Operations</a>
 
         <div class="nav-section">Gateway</div>
         <a class="nav-link" asp-area="Admin" asp-controller="Services" asp-action="Index">Services</a>
+        <a class="nav-link @(activeNav == "operations-mgmt" ? "active" : "")" asp-area="Admin" asp-controller="Operations" asp-action="Index">Operations</a>
         <a class="nav-link" asp-area="Admin" asp-controller="SecuritySchemes" asp-action="Index">Security Schemes</a>
         <a class="nav-link" asp-area="Admin" asp-controller="ServiceSecuritySchemes" asp-action="Index">Service Security</a>
 

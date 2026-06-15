@@ -1,0 +1,62 @@
+@model IReadOnlyList<OperationTrafficDto>
+@{
+    ViewData["Title"] = "Operations";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Operations</h1>
+        <p class="page-subtitle">Call volume and health per registered endpoint (last hour)</p>
+    </div>
+    <a class="btn btn-secondary" asp-action="Index">Back to Operations Center</a>
+</div>
+
+<div class="card">
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Service</th>
+            <th>Method</th>
+            <th>Endpoint</th>
+            <th>Status</th>
+            <th>Calls/hr</th>
+            <th>Failures</th>
+            <th>Fail rate</th>
+            <th>Avg latency</th>
+            <th>Last call (UTC)</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var op in Model)
+        {
+            <tr>
+                <td><strong>@op.ServiceName</strong> <span class="text-muted">@op.ServiceVersion</span></td>
+                <td><span class="badge badge-info">@op.HttpMethod</span></td>
+                <td class="mono">@op.Path</td>
+                <td><span class="health-badge health-@op.Status.ToLower()">@op.Status</span></td>
+                <td>@op.CallsLastHour</td>
+                <td>@op.FailLastHour</td>
+                <td>@op.FailRate%</td>
+                <td>@(op.AvgLatencyMs > 0 ? $"{op.AvgLatencyMs} ms" : "-")</td>
+                <td class="mono">@(op.LastCallAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-")</td>
+                <td>
+                    <a class="btn btn-sm btn-secondary"
+                       asp-controller="Operations"
+                       asp-action="Edit"
+                       asp-route-id="@op.OperationId">Edit</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="10" class="empty-row">
+                    No operations defined yet.
+                    <a asp-controller="Services" asp-action="Index">Add a service and operations</a> first.
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
