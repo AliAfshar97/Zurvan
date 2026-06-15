@@ -10,6 +10,7 @@ public class SecuritySchemesController(SecurityAdminRepository repository) : Con
 {
     public async Task<IActionResult> Index()
     {
+        ViewData["ActiveNav"] = "security-schemes";
         var schemes = await repository.GetSchemesAsync();
         return View(schemes);
     }

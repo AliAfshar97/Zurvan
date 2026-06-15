@@ -29,8 +29,8 @@
         <div class="nav-section">Gateway</div>
         <a class="nav-link" asp-area="Admin" asp-controller="Services" asp-action="Index">Services</a>
         <a class="nav-link @(activeNav == "operations-mgmt" ? "active" : "")" asp-area="Admin" asp-controller="Operations" asp-action="Index">Operations</a>
-        <a class="nav-link" asp-area="Admin" asp-controller="SecuritySchemes" asp-action="Index">Security Schemes</a>
-        <a class="nav-link" asp-area="Admin" asp-controller="ServiceSecuritySchemes" asp-action="Index">Service Security</a>
+        <a class="nav-link @(activeNav == "security-schemes" ? "active" : "")" asp-area="Admin" asp-controller="SecuritySchemes" asp-action="Index">Security Schemes</a>
+        <a class="nav-link @(activeNav == "service-security" ? "active" : "")" asp-area="Admin" asp-controller="ServiceSecuritySchemes" asp-action="Index">Service Security</a>
 
         <div class="nav-section">Access</div>
         <a class="nav-link" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
