@@ -1,26 +1,65 @@
 @model IList<ServiceSecurityScheme>
 @{
     ViewData["Title"] = "Service Security";
+    var serviceCounts = ViewBag.ServiceCounts as IDictionary<int, int> ?? new Dictionary<int, int>();
 }
 
 <div class="page-header">
-    <h1 class="page-title">Service Security Bindings</h1>
+    <div>
+        <h1 class="page-title">Service Security</h1>
+        <p class="text-muted">Bindings that attach a security scheme (and optional config) to gateway services.</p>
+    </div>
     <a class="btn btn-primary" asp-action="Create">Add Binding</a>
 </div>
 
-<div class="card">
-    <table class="table">
-        <thead><tr><th>ID</th><th>Scheme</th><th>Handler</th><th>Active</th></tr></thead>
-        <tbody>
-        @foreach (var item in Model)
-        {
+@if (TempData["Error"] is string error)
+{
+    <div class="card" style="border-left: 4px solid #dc2626; margin-bottom: 1rem;">
+        <p class="text-danger" style="margin: 0;">@error</p>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="card" style="border-left: 4px solid #3b82f6;">
+        <h3>No service security bindings yet</h3>
+        <p>Create a <a asp-controller="SecuritySchemes" asp-action="Index">security scheme</a> first, then add a binding here and assign it on a service.</p>
+        <a class="btn btn-primary" asp-action="Create" style="margin-top: 1rem;">Add Binding</a>
+    </div>
+}
+else
+{
+    <div class="card">
+        <table class="data-table">
+            <thead>
             <tr>
-                <td>@item.Id</td>
-                <td>@item.SecurityScheme?.Name</td>
-                <td>@item.SecurityScheme?.Handler</td>
-                <td>@(item.IsActive ? "Yes" : "No")</td>
+                <th>ID</th>
+                <th>Scheme</th>
+                <th>Handler</th>
+                <th>Config</th>
+                <th>Active</th>
+                <th>Services</th>
+                <th></th>
             </tr>
-        }
-        </tbody>
-    </table>
-</div>
+            </thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                serviceCounts.TryGetValue(item.Id, out var linkedCount);
+                <tr>
+                    <td>@item.Id</td>
+                    <td><strong>@(item.SecurityScheme?.Name ?? "-")</strong></td>
+                    <td>@(item.SecurityScheme?.Handler ?? "-")</td>
+                    <td class="mono truncate" title="@item.ConfigJson">@(string.IsNullOrWhiteSpace(item.ConfigJson) ? "-" : item.ConfigJson)</td>
+                    <td><span class="badge @(item.IsActive ? "badge-success" : "badge-muted")">@(item.IsActive ? "Yes" : "No")</span></td>
+                    <td>@linkedCount</td>
+                    <td class="actions">
+                        <a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                        <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

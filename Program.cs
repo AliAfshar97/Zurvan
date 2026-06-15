@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,11 +10,13 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Writers;
 
 using Serilog;
+using Zurvan.Audit;
 using Zurvan.Cache;
 using Zurvan.Config;
 using Zurvan.Context;
 using Zurvan.Exceptions;
 using Zurvan.Handler;
+using Zurvan.Hosting;
 using Zurvan.Middleware;
 using Zurvan.Repository;
 using Zurvan.Repository.Admin;
@@ -50,8 +53,12 @@ public class Program
 
 
             // =========================
-            // 🟢 Todo : Audit LOGS
+            // 🟢 AUDIT LOGS
             // =========================
+            .WriteTo.Logger(lc => lc
+                .Filter.ByIncludingOnly("SourceContext = 'AuditLogger'")
+                .WriteTo.Async(a => a.File("logs/audit-.log", rollingInterval: RollingInterval.Day))
+            )
 
             // =========================
             // 🟢 API LOGS
@@ -73,7 +80,7 @@ public class Program
             // 🔵 TECHNICAL LOGS
             // =========================
             .WriteTo.Logger(lc => lc
-                .Filter.ByExcluding("SourceContext = 'RequestLogger' or SourceContext = 'SecurityLogger'")
+                .Filter.ByExcluding("SourceContext = 'RequestLogger' or SourceContext = 'SecurityLogger' or SourceContext = 'AuditLogger'")
                 .WriteTo.Async(a => a.File("logs/tech-.log", rollingInterval: RollingInterval.Day))
             )
 
@@ -133,6 +140,9 @@ public class Program
         services.AddSingleton<RedisCacheService>();
         services.AddTransient<LoggingHandler>();
 
+        services.AddHttpContextAccessor();
+        services.AddScoped<IAuditUserContext, AuditUserContext>();
+
         // DbContext
         services.AddDbContext<EsbDbContext>(options =>
             options.UseSqlServer(config.GetConnectionString("Default")));
@@ -150,6 +160,11 @@ public class Program
             {
                 SslProtocols = System.Security.Authentication.SslProtocols.Tls13
             });
+
+        services.AddSingleton<ServiceCallLogWriter>();
+        services.AddScoped<PortalUsageService>();
+        services.AddScoped<AdminMonitoringService>();
+        services.AddHostedService<ServiceCallAggregationHostedService>();
 
         // DI Services
         services.AddScoped<UserRepository>();
@@ -194,7 +209,11 @@ public class Program
         var certPath = Path.Combine(Environment.CurrentDirectory, security.Jwt.SigningKey.Path);
         var cert = new X509Certificate2(certPath, security?.Jwt.SigningKey.Password);
 
-        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })
             .AddJwtBearer(options =>
             {
                 options.TokenValidationParameters = new TokenValidationParameters
@@ -218,6 +237,13 @@ public class Program
                     OnAuthenticationFailed = ctx => Task.CompletedTask,
                     OnTokenValidated = ctx => Task.CompletedTask
                 };
+            })
+            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+            {
+                options.LoginPath = "/Zurvan/portal/account/login";
+                options.AccessDeniedPath = "/Zurvan/portal/account/login";
+                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                options.SlidingExpiration = true;
             });
     }
 
@@ -279,10 +305,17 @@ public class Program
         // =========================
         app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/Zurvan"), zurvan =>
         {
+            zurvan.UseMiddleware<AdminAuditMiddleware>();
             zurvan.UseRouting();
+            zurvan.UseAuthentication();
+            zurvan.UseAuthorization();
 
             zurvan.UseEndpoints(endpoints =>
             {
+                endpoints.MapAreaControllerRoute(
+                    name: "portal",
+                    areaName: "Portal",
+                    pattern: "Zurvan/portal/{controller=Dashboard}/{action=Index}/{id?}");
                 endpoints.MapAreaControllerRoute(
                     name: "admin",
                     areaName: "Admin",

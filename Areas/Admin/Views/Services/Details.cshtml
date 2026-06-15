@@ -9,7 +9,7 @@
         <p class="text-muted">@Model.Name / @Model.Version</p>
     </div>
     <div class="actions">
-        <a class="btn btn-primary" asp-controller="Operations" asp-action="Create" asp-route-serviceId="@Model.Id">Add Operation</a>
+        <a class="btn btn-primary" asp-controller="Operations" asp-action="Create" asp-route-serviceId="@Model.Id">Add Route</a>
         <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
         <a class="btn btn-secondary" asp-action="Index">Back</a>
     </div>
@@ -28,7 +28,7 @@
 </div>
 
 <div class="card">
-    <h3>Operations (@(Model.Operations?.Count ?? 0))</h3>
+    <h3>API Routes (@(Model.Operations?.Count ?? 0))</h3>
     @if (Model.Operations?.Any() == true)
     {
         <table class="table">
@@ -50,6 +50,7 @@
                     <td>@(op.Summary ?? "-")</td>
                     <td>@op.TimeOut s</td>
                     <td class="actions">
+                        <a class="btn btn-sm btn-primary" asp-controller="Operations" asp-action="Details" asp-route-id="@op.Id">Test</a>
                         <a class="btn btn-sm btn-secondary" asp-controller="Operations" asp-action="Edit" asp-route-id="@op.Id">Edit</a>
                         <a class="btn btn-sm btn-danger" asp-controller="Operations" asp-action="Delete" asp-route-id="@op.Id">Delete</a>
                     </td>
@@ -60,6 +61,6 @@
     }
     else
     {
-        <p class="text-muted">No operations defined yet.</p>
+        <p class="text-muted">No routes defined yet.</p>
     }
 </div>

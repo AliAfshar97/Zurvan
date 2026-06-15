@@ -1,0 +1,59 @@
+@model IReadOnlyList<ServiceHealthDto>
+@{
+    ViewData["Title"] = "Service Health";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Service Health</h1>
+        <p class="page-subtitle">Per-service status based on the last hour of traffic</p>
+    </div>
+    <a class="btn btn-secondary" asp-action="Index">Back to Operations Center</a>
+</div>
+
+<div class="stats-grid">
+    @{
+        var healthy = Model.Count(x => x.Status == "Healthy");
+        var degraded = Model.Count(x => x.Status == "Degraded");
+        var down = Model.Count(x => x.Status == "Down");
+        var idle = Model.Count(x => x.Status is "Idle" or "Disabled");
+    }
+    <div class="stat-card stat-success"><div class="stat-value">@healthy</div><div class="stat-label">Healthy</div></div>
+    <div class="stat-card stat-alert"><div class="stat-value">@degraded</div><div class="stat-label">Degraded</div></div>
+    <div class="stat-card stat-danger"><div class="stat-value">@down</div><div class="stat-label">Down</div></div>
+    <div class="stat-card"><div class="stat-value">@idle</div><div class="stat-label">Idle / Disabled</div></div>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Service</th>
+            <th>Version</th>
+            <th>Registered</th>
+            <th>Status</th>
+            <th>Calls/hr</th>
+            <th>Failures</th>
+            <th>Fail rate</th>
+            <th>Avg latency</th>
+            <th>Last call (UTC)</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var svc in Model)
+        {
+            <tr>
+                <td><strong>@svc.ServiceName</strong></td>
+                <td>@svc.Version</td>
+                <td><span class="badge @(svc.IsActive ? "badge-success" : "badge-muted")">@(svc.IsActive ? "Active" : "Inactive")</span></td>
+                <td><span class="health-badge health-@svc.Status.ToLower()">@svc.Status</span></td>
+                <td>@svc.CallsLastHour</td>
+                <td>@svc.FailLastHour</td>
+                <td>@svc.FailRate%</td>
+                <td>@svc.AvgLatencyMs ms</td>
+                <td class="mono">@(svc.LastCallAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

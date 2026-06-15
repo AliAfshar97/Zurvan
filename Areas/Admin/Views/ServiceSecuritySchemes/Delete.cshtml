@@ -1,0 +1,41 @@
+@model ServiceSecurityScheme
+@{
+    ViewData["Title"] = "Delete Service Security";
+    var linkedServiceCount = ViewBag.LinkedServiceCount as int? ?? 0;
+    var error = TempData["Error"]?.ToString();
+}
+
+<div class="page-header">
+    <h1 class="page-title">Delete Service Security Binding</h1>
+</div>
+
+<div class="card">
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="text-danger">@error</p>
+    }
+
+    <p>
+        Delete binding <strong>#@Model.Id</strong>
+        for scheme <strong>@(Model.SecurityScheme?.Name ?? "Unknown")</strong>?
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ConfigJson))
+    {
+        <pre class="mono" style="margin-top: 1rem; padding: 0.75rem; background: #f8fafc; border-radius: 6px;">@Model.ConfigJson</pre>
+    }
+
+    @if (linkedServiceCount > 0)
+    {
+        <p class="text-danger" style="margin-top: 1rem;">
+            This binding is assigned to <strong>@linkedServiceCount</strong> service(s).
+            Unassign it from those services before deleting.
+        </p>
+    }
+
+    <form asp-action="Delete" method="post" class="actions" style="margin-top: 1rem;">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger" @(linkedServiceCount > 0 ? "disabled" : null)>Delete</button>
+        <a class="btn btn-secondary" asp-action="Index">Cancel</a>
+    </form>
+</div>

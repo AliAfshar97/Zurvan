@@ -1,0 +1,86 @@
+@model IList<Zurvan.ViewModels.Admin.OperationListItemViewModel>
+@{
+    ViewData["Title"] = "API Routes";
+    var services = ViewBag.Services as IList<Zurvan.Entities.Service> ?? new List<Zurvan.Entities.Service>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">API Routes</h1>
+        <p class="text-muted">Define gateway routes for each service. Each route maps a path and HTTP method to the backend.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" asp-action="Create">Add Route</a>
+        <a class="btn btn-secondary" asp-controller="Services" asp-action="Index">Manage Services</a>
+    </div>
+</div>
+
+@if (!services.Any())
+{
+    <div class="card" style="border-left: 4px solid #f59e0b;">
+        <h3>Get started</h3>
+        <p>Before you can add routes, create at least one <strong>Service</strong> (backend target URL).</p>
+        <a class="btn btn-primary" asp-controller="Services" asp-action="Create">Create your first service</a>
+    </div>
+}
+else if (!Model.Any())
+{
+    <div class="card" style="border-left: 4px solid #3b82f6;">
+        <h3>No routes yet</h3>
+        <p>Pick a service and define its first API route (path + HTTP method).</p>
+        <div class="actions" style="margin-top: 1rem;">
+            @foreach (var service in services)
+            {
+                <a class="btn btn-secondary" asp-action="Create" asp-route-serviceId="@service.Id">
+                    Add to @service.DisplayName
+                </a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Service</th>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Summary</th>
+                <th>Gateway URL</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var op in Model)
+            {
+                <tr>
+                    <td>
+                        <strong>@op.ServiceDisplayName</strong><br />
+                        <span class="text-muted">@op.ServiceName / @op.ServiceVersion</span>
+                    </td>
+                    <td><span class="badge badge-info">@op.HttpMethod</span></td>
+                    <td><code>@op.Path</code></td>
+                    <td>@(op.Summary ?? "-")</td>
+                    <td><code class="text-muted" style="font-size: 0.85rem;">@op.GatewayUrl</code></td>
+                    <td class="actions">
+                        <a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@op.Id">Test</a>
+                        <a class="btn btn-sm btn-secondary" asp-action="Edit" asp-route-id="@op.Id">Edit</a>
+                        <a class="btn btn-sm btn-danger" asp-action="Delete" asp-route-id="@op.Id">Delete</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="card" style="margin-top: 1.5rem;">
+    <h3>How it works</h3>
+    <ol style="margin: 0; padding-left: 1.25rem; color: var(--text-muted);">
+        <li>Create a <strong>Service</strong> with a backend <code>TargetUrl</code>.</li>
+        <li>Add an <strong>API route</strong> with the path your clients will call (e.g. <code>/api/users</code>).</li>
+        <li>Clients call <code>/{serviceName}/{version}/{path}</code> on the gateway — use the <strong>Test</strong> button for a ready-made sample.</li>
+    </ol>
+</div>

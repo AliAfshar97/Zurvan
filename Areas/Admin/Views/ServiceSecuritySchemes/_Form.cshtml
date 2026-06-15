@@ -1,0 +1,17 @@
+@model ServiceSecuritySchemeFormViewModel
+
+<div class="form-group">
+    <label asp-for="SecuritySchemeId"></label>
+    <select asp-for="SecuritySchemeId" asp-items="Model.SchemeOptions" class="form-control"></select>
+    <span asp-validation-for="SecuritySchemeId" class="text-danger"></span>
+</div>
+<div class="form-group" style="margin-top: 1rem;">
+    <label asp-for="ConfigJson"></label>
+    <textarea asp-for="ConfigJson" class="form-control mono" rows="6" placeholder='{"apiKey":"..."}'></textarea>
+    <span asp-validation-for="ConfigJson" class="text-danger"></span>
+    <p class="text-muted" style="margin-top: 0.5rem;">Optional JSON configuration passed to the security handler.</p>
+</div>
+<div class="form-check" style="margin-top: 1rem;">
+    <input asp-for="IsActive" />
+    <label asp-for="IsActive"></label>
+</div>

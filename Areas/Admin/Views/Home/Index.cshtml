@@ -1,10 +1,14 @@
-@model DashboardViewModel
+@model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
 }
 
 <div class="page-header">
-    <h1 class="page-title">Dashboard</h1>
+    <div>
+        <h1 class="page-title">Admin Dashboard</h1>
+        <p class="page-subtitle">Gateway overview and live operations snapshot</p>
+    </div>
+    <a class="btn btn-primary" asp-area="Admin" asp-controller="Monitoring" asp-action="Index">Open Operations Center</a>
 </div>
 
 <div class="stats-grid">
@@ -14,7 +18,7 @@
     </div>
     <div class="stat-card">
         <div class="stat-value">@Model.OperationCount</div>
-        <div class="stat-label">Operations</div>
+        <div class="stat-label">API Routes</div>
     </div>
     <div class="stat-card">
         <div class="stat-value">@Model.UserCount</div>
@@ -26,11 +30,57 @@
     </div>
 </div>
 
+<div class="stats-grid" style="margin-top: 1rem;">
+    <div class="stat-card stat-live">
+        <div class="stat-value">@Model.CallsLastHour.ToString("N0")</div>
+        <div class="stat-label">Calls (last hour)</div>
+    </div>
+    <div class="stat-card stat-success">
+        <div class="stat-value">@Model.SuccessRateLastHour%</div>
+        <div class="stat-label">Success rate</div>
+    </div>
+    <div class="stat-card stat-danger">
+        <div class="stat-value">@Model.FailLastHour.ToString("N0")</div>
+        <div class="stat-label">Failures (last hour)</div>
+    </div>
+    <div class="stat-card @(Model.ThreatCount > 0 ? "stat-alert" : "")">
+        <div class="stat-value">@Model.ThreatCount</div>
+        <div class="stat-label">Active threats</div>
+    </div>
+</div>
+
+@if (Model.ThreatCount > 0 || Model.UnauthorizedLastHour > 0)
+{
+    <div class="alert alert-warning" style="margin-top: 1.5rem;">
+        <strong>Attention:</strong>
+        @if (Model.ThreatCount > 0)
+        {
+            <span>@Model.ThreatCount threat(s) detected.</span>
+        }
+        @if (Model.UnauthorizedLastHour > 0)
+        {
+            <span>@Model.UnauthorizedLastHour unauthorized attempt(s) in the last hour.</span>
+        }
+        <a asp-area="Admin" asp-controller="Monitoring" asp-action="Threats">View threats</a>
+    </div>
+}
+
 <div class="card" style="margin-top: 1.5rem;">
-    <h3>Quick Actions</h3>
+    <h3>Monitoring</h3>
+    <div class="actions" style="margin-top: 1rem;">
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="Monitoring" asp-action="Index">Live Operations Center</a>
+        <a class="btn btn-secondary" asp-area="Admin" asp-controller="Monitoring" asp-action="ServiceCalls">Service Call Logs</a>
+        <a class="btn btn-secondary" asp-area="Admin" asp-controller="Monitoring" asp-action="AuditLogs">Audit Logs</a>
+        <a class="btn btn-secondary" asp-area="Admin" asp-controller="Monitoring" asp-action="ServiceHealth">Service Health</a>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 1rem;">
+    <h3>Management</h3>
     <div class="actions" style="margin-top: 1rem;">
         <a class="btn btn-primary" asp-area="Admin" asp-controller="Services" asp-action="Create">New Service</a>
         <a class="btn btn-secondary" asp-area="Admin" asp-controller="Users" asp-action="Create">New User</a>
         <a class="btn btn-secondary" asp-area="Admin" asp-controller="UserSubscriptions" asp-action="Create">Assign Subscription</a>
+        <a class="btn btn-secondary" href="/Zurvan/portal/account/login" target="_blank">Customer Portal</a>
     </div>
 </div>

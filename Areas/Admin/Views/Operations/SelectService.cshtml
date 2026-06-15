@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Add Route";
+    var services = ViewBag.Services as IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+}
+
+<div class="page-header">
+    <h1 class="page-title">Add Route</h1>
+    <a class="btn btn-secondary" asp-action="Index">Back to API Routes</a>
+</div>
+
+<div class="card">
+    <h3>Select a service</h3>
+    <p class="text-muted">API routes belong to a service. Choose which backend service this route is for.</p>
+
+    @if (!services.Any())
+    {
+        <p>No services found. <a asp-controller="Services" asp-action="Create">Create a service first</a>.</p>
+    }
+    else
+    {
+        <div class="form-group" style="max-width: 32rem;">
+            <label for="servicePicker">Service</label>
+            <select id="servicePicker" class="form-control">
+                <option value="">-- choose service --</option>
+                @foreach (var item in services)
+                {
+                    <option value="@item.Value">@item.Text</option>
+                }
+            </select>
+        </div>
+        <div class="actions" style="margin-top: 1rem;">
+            <button type="button" id="continueBtn" class="btn btn-primary" disabled>Continue</button>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const picker = document.getElementById('servicePicker');
+        const btn = document.getElementById('continueBtn');
+        if (picker && btn) {
+            picker.addEventListener('change', () => { btn.disabled = !picker.value; });
+            btn.addEventListener('click', () => {
+                if (picker.value) window.location = '@Url.Action("Create")' + '?serviceId=' + picker.value;
+            });
+        }
+    </script>
+}

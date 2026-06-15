@@ -40,4 +40,29 @@
     <Folder Include="Interfaces\" />
   </ItemGroup>
 
+  <!-- Workaround: SDK 9.0.300 duplicate static web asset cache bug (dotnet/sdk#49180) -->
+  <Target Name="RemoveCachedDuplicates" AfterTargets="ResolveProjectStaticWebAssets">
+    <ItemGroup>
+      <_UniqueAssets Include="@(StaticWebAsset->Distinct())" />
+      <StaticWebAsset Remove="@(_UniqueAssets)" />
+      <StaticWebAsset Include="@(_UniqueAssets)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_CleanupStaticWebAssetsCache" AfterTargets="Build">
+    <PropertyGroup>
+      <StaticWebAssetsCachePaths>
+        $(_ResolveBuildCompressedStaticWebAssetsCachePath);
+        $(_ResolveJsInitializerModuleStaticWebAssetsCachePath);
+        $(_ResolveJSModuleStaticWebAssetsRazorCachePath);
+        $(_ResolveJSModuleStaticWebAssetsCshtmlCachePath);
+        $(_ResolveProjectStaticWebAssetsCachePath)
+      </StaticWebAssetsCachePaths>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CacheFilesToDelete Include="$(StaticWebAssetsCachePaths)" />
+    </ItemGroup>
+    <Delete Files="@(_CacheFilesToDelete)" Condition="Exists('%(_CacheFilesToDelete.Identity)')" />
+  </Target>
+
 </Project>

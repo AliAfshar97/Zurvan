@@ -1,0 +1,288 @@
+@model OperationsCenterDto
+@{
+    ViewData["Title"] = "Operations Center";
+    var hourlyLabels = string.Join(",", Model.HourlyTraffic.Select(h => $"'{h.Hour:00}:00'"));
+    var hourlyTotal = string.Join(",", Model.HourlyTraffic.Select(h => h.Total));
+    var hourlyFail = string.Join(",", Model.HourlyTraffic.Select(h => h.Fail));
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Operations Center</h1>
+        <p class="page-subtitle">
+            Live gateway monitoring
+            <span class="live-indicator" id="liveIndicator">LIVE</span>
+            <span class="text-muted" id="lastUpdated">Updated @Model.Live.GeneratedAt.ToString("HH:mm:ss") UTC</span>
+        </p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-secondary" asp-action="Operations">Endpoint Traffic</a>
+        <a class="btn btn-secondary" asp-action="ServiceCalls">All Calls</a>
+        <a class="btn btn-secondary" asp-action="Threats">Threats (@Model.Threats.Count)</a>
+        <a class="btn btn-secondary" asp-action="AuditLogs">Audit Logs</a>
+    </div>
+</div>
+
+<div class="stats-grid" id="liveStats">
+    <div class="stat-card stat-live">
+        <div class="stat-value" data-stat="calls5">@Model.Live.CallsLast5Min</div>
+        <div class="stat-label">Calls (5 min)</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" data-stat="callsHour">@Model.Live.CallsLastHour.ToString("N0")</div>
+        <div class="stat-label">Calls (1 hour)</div>
+    </div>
+    <div class="stat-card stat-success">
+        <div class="stat-value" data-stat="successRate">@Model.Live.SuccessRateLastHour%</div>
+        <div class="stat-label">Success rate</div>
+    </div>
+    <div class="stat-card stat-danger">
+        <div class="stat-value" data-stat="failHour">@Model.Live.FailLastHour</div>
+        <div class="stat-label">Failures (1 hour)</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" data-stat="latency">@Model.Live.AvgLatencyLastHour ms</div>
+        <div class="stat-label">Avg latency</div>
+    </div>
+    <div class="stat-card @(Model.Live.UnauthorizedLastHour > 0 ? "stat-alert" : "")">
+        <div class="stat-value" data-stat="unauthorized">@Model.Live.UnauthorizedLastHour</div>
+        <div class="stat-label">Unauthorized (1 hour)</div>
+    </div>
+</div>
+
+@if (Model.Threats.Any())
+{
+    <div class="card threat-panel" style="margin-top: 1.5rem;">
+        <div class="card-header-row">
+            <h3>Active Threats</h3>
+            <a asp-action="Threats">View all</a>
+        </div>
+        <div class="threat-list">
+            @foreach (var threat in Model.Threats.Take(5))
+            {
+                <div class="threat-item severity-@threat.Severity.ToLower()">
+                    <div class="threat-badge">@threat.Severity</div>
+                    <div>
+                        <div class="threat-title">@threat.Title</div>
+                        <div class="threat-desc">@threat.Description</div>
+                    </div>
+                    <div class="threat-count">@threat.Count</div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="charts-grid" style="margin-top: 1.5rem;">
+    <div class="card">
+        <h3>Traffic (24h)</h3>
+        <canvas id="trafficChart" height="100"></canvas>
+    </div>
+    <div class="card">
+        <h3>Outcome (1 hour)</h3>
+        <canvas id="outcomeChart" height="100"></canvas>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <div class="card-header-row">
+        <h3>Service Health</h3>
+        <a asp-action="ServiceHealth">Full report</a>
+    </div>
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Service</th>
+            <th>Status</th>
+            <th>Calls/hr</th>
+            <th>Fail rate</th>
+            <th>Latency</th>
+            <th>Last call</th>
+        </tr>
+        </thead>
+        <tbody id="healthTable">
+        @foreach (var svc in Model.Services.Where(s => s.CallsLastHour > 0).Take(10))
+        {
+            <tr>
+                <td>@svc.ServiceName <span class="text-muted">@svc.Version</span></td>
+                <td><span class="health-badge health-@svc.Status.ToLower()">@svc.Status</span></td>
+                <td>@svc.CallsLastHour</td>
+                <td>@svc.FailRate%</td>
+                <td>@svc.AvgLatencyMs ms</td>
+                <td>@(svc.LastCallAt?.ToString("HH:mm:ss") ?? "-")</td>
+            </tr>
+        }
+        @if (!Model.Services.Any(s => s.CallsLastHour > 0))
+        {
+            <tr><td colspan="6" class="empty-row">No service traffic in the last hour.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <div class="card-header-row">
+        <h3>Endpoint Traffic</h3>
+        <a asp-action="Operations">View all (@Model.Operations.Count)</a>
+    </div>
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Service</th>
+            <th>Method</th>
+            <th>Endpoint</th>
+            <th>Status</th>
+            <th>Calls/hr</th>
+            <th>Fail rate</th>
+            <th>Latency</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var op in Model.Operations.Where(o => o.CallsLastHour > 0).Take(10))
+        {
+            <tr>
+                <td>@op.ServiceName <span class="text-muted">@op.ServiceVersion</span></td>
+                <td>@op.HttpMethod</td>
+                <td class="mono truncate" title="@op.Path">@op.Path</td>
+                <td><span class="health-badge health-@op.Status.ToLower()">@op.Status</span></td>
+                <td>@op.CallsLastHour</td>
+                <td>@op.FailRate%</td>
+                <td>@(op.AvgLatencyMs > 0 ? $"{op.AvgLatencyMs} ms" : "-")</td>
+            </tr>
+        }
+        @if (!Model.Operations.Any(o => o.CallsLastHour > 0))
+        {
+            <tr>
+                <td colspan="7" class="empty-row">
+                    No endpoint traffic in the last hour.
+                    @if (Model.Operations.Any())
+                    {
+                        <span>@Model.Operations.Count route(s) registered — waiting for API calls.</span>
+                    }
+                    else
+                    {
+                        <a asp-controller="Operations" asp-action="Index">Define API routes</a>
+                        <span>under your services first.</span>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<div class="two-col-grid" style="margin-top: 1.5rem;">
+    <div class="card">
+        <div class="card-header-row">
+            <h3>Live Call Feed</h3>
+            <a asp-action="ServiceCalls">Browse all</a>
+        </div>
+        <table class="data-table compact" id="callFeed">
+            <thead>
+            <tr>
+                <th>Time</th>
+                <th>User</th>
+                <th>Service</th>
+                <th>Endpoint</th>
+                <th>Status</th>
+                <th>Outcome</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var call in Model.RecentCalls.Take(15))
+            {
+                <tr>
+                    <td class="mono">@call.OccurredAt.ToString("HH:mm:ss")</td>
+                    <td>@call.UserName</td>
+                    <td>@call.ServiceName</td>
+                    <td class="mono truncate" title="@call.EndpointPath">@call.EndpointPath</td>
+                    <td>@call.StatusCode</td>
+                    <td><span class="badge @(call.Outcome == "Success" ? "badge-success" : "badge-danger")">@call.Outcome</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <div class="card-header-row">
+            <h3>Recent Config Changes</h3>
+            <a asp-action="AuditLogs">Browse all</a>
+        </div>
+        <table class="data-table compact">
+            <thead>
+            <tr>
+                <th>Time</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>User</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var audit in Model.RecentAudit)
+            {
+                <tr>
+                    <td class="mono">@audit.OccurredAt.ToString("HH:mm:ss")</td>
+                    <td>@audit.Action</td>
+                    <td>@audit.EntityType #@audit.EntityId</td>
+                    <td>@(audit.UserName ?? "system")</td>
+                </tr>
+            }
+            @if (!Model.RecentAudit.Any())
+            {
+                <tr><td colspan="4" class="empty-row">No audit entries yet.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const hourlyLabels = [@Html.Raw(string.IsNullOrEmpty(hourlyLabels) ? "'--'" : hourlyLabels)];
+        const hourlyTotal = [@Html.Raw(string.IsNullOrEmpty(hourlyTotal) ? "0" : hourlyTotal)];
+        const hourlyFail = [@Html.Raw(string.IsNullOrEmpty(hourlyFail) ? "0" : hourlyFail)];
+
+        new Chart(document.getElementById('trafficChart'), {
+            type: 'bar',
+            data: {
+                labels: hourlyLabels,
+                datasets: [
+                    { label: 'Total', data: hourlyTotal, backgroundColor: '#3b82f6' },
+                    { label: 'Failed', data: hourlyFail, backgroundColor: '#dc2626' }
+                ]
+            },
+            options: { responsive: true, scales: { x: { stacked: false }, y: { beginAtZero: true } } }
+        });
+
+        new Chart(document.getElementById('outcomeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Success', 'Fail'],
+                datasets: [{
+                    data: [@Model.Live.SuccessLastHour, @Model.Live.FailLastHour],
+                    backgroundColor: ['#16a34a', '#dc2626']
+                }]
+            },
+            options: { responsive: true }
+        });
+
+        async function refreshLive() {
+            try {
+                const res = await fetch('/Zurvan/admin/api/monitoring/stats');
+                if (!res.ok) return;
+                const data = await res.json();
+                document.querySelector('[data-stat="calls5"]').textContent = data.callsLast5Min;
+                document.querySelector('[data-stat="callsHour"]').textContent = data.callsLastHour.toLocaleString();
+                document.querySelector('[data-stat="successRate"]').textContent = data.successRateLastHour + '%';
+                document.querySelector('[data-stat="failHour"]').textContent = data.failLastHour;
+                document.querySelector('[data-stat="latency"]').textContent = data.avgLatencyLastHour + ' ms';
+                document.querySelector('[data-stat="unauthorized"]').textContent = data.unauthorizedLastHour;
+                document.getElementById('lastUpdated').textContent = 'Updated ' + new Date(data.generatedAt).toLocaleTimeString() + ' UTC';
+            } catch { /* silent */ }
+        }
+
+        setInterval(refreshLive, 15000);
+    </script>
+}

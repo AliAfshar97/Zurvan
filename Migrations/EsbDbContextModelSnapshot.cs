@@ -50,6 +50,69 @@ namespace Zurvan.Migrations
                     b.ToTable("ApiKeys");
                 });
 
+            modelBuilder.Entity("Zurvan.Entities.AuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AccessBy")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Changes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("EntityType", "EntityId");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("Zurvan.Entities.Contact", b =>
                 {
                     b.Property<int>("Id")
@@ -393,6 +456,129 @@ namespace Zurvan.Migrations
                     b.ToTable("Services");
                 });
 
+            modelBuilder.Entity("Zurvan.Entities.ServiceCallDailySummary", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AvgElapsedMs")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("FailCount")
+                        .HasColumnType("int");
+
+                    b.Property<long>("MaxElapsedMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuccessCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalCalls")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date");
+
+                    b.HasIndex("UserId", "ServiceId", "Date")
+                        .IsUnique()
+                        .HasFilter("[ServiceId] IS NOT NULL");
+
+                    b.ToTable("ServiceCallDailySummaries");
+                });
+
+            modelBuilder.Entity("Zurvan.Entities.ServiceCallLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AccessBy")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<long>("ElapsedMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("EndpointPath")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OperationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<int?>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ServiceName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ServiceVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorrelationId");
+
+                    b.HasIndex("UserId", "OccurredAt");
+
+                    b.HasIndex("UserId", "ServiceId");
+
+                    b.ToTable("ServiceCallLogs");
+                });
+
             modelBuilder.Entity("Zurvan.Entities.ServiceSecurityScheme", b =>
                 {
                     b.Property<int>("Id")
@@ -569,9 +755,11 @@ namespace Zurvan.Migrations
 
             modelBuilder.Entity("Zurvan.Entities.Header", b =>
                 {
-                    b.HasOne("Zurvan.Entities.Operation", null)
+                    b.HasOne("Zurvan.Entities.Operation", "Operation")
                         .WithMany("Headers")
                         .HasForeignKey("OperationId");
+
+                    b.Navigation("Operation");
                 });
 
             modelBuilder.Entity("Zurvan.Entities.Operation", b =>
@@ -587,9 +775,11 @@ namespace Zurvan.Migrations
 
             modelBuilder.Entity("Zurvan.Entities.OperationParameter", b =>
                 {
-                    b.HasOne("Zurvan.Entities.Operation", null)
+                    b.HasOne("Zurvan.Entities.Operation", "Operation")
                         .WithMany("Parameters")
                         .HasForeignKey("OperationId");
+
+                    b.Navigation("Operation");
                 });
 
             modelBuilder.Entity("Zurvan.Entities.RefreshToken", b =>
@@ -656,13 +846,15 @@ namespace Zurvan.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Zurvan.Entities.User", null)
+                    b.HasOne("Zurvan.Entities.User", "User")
                         .WithMany("UserSubscriptions")
                         .HasForeignKey("UserId");
 
                     b.Navigation("Service");
 
                     b.Navigation("SubscriptionSchema");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Zurvan.Entities.Operation", b =>

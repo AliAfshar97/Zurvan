@@ -40,6 +40,21 @@ public class SecurityAdminRepository(EsbDbContext db)
             .OrderBy(s => s.Id)
             .ToListAsync();
 
+    public Task<ServiceSecurityScheme?> GetServiceSchemeByIdAsync(int id) =>
+        db.ServiceSecuritySchemes
+            .Include(s => s.SecurityScheme)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+    public Task<int> CountServicesUsingSchemeAsync(int id) =>
+        db.Services.AsNoTracking().CountAsync(s => s.ServiceSecuritySchemeId == id);
+
+    public Task<Dictionary<int, int>> GetServiceCountsBySchemeAsync() =>
+        db.Services.AsNoTracking()
+            .Where(s => s.ServiceSecuritySchemeId != null)
+            .GroupBy(s => s.ServiceSecuritySchemeId!.Value)
+            .Select(g => new { Id = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Id, x => x.Count);
+
     public async Task<ServiceSecurityScheme> CreateServiceSchemeAsync(ServiceSecurityScheme scheme)
     {
         db.ServiceSecuritySchemes.Add(scheme);

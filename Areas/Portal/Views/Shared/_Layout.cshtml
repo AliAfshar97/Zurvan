@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Zurvan Portal</title>
+    <link rel="stylesheet" href="~/css/portal.css" />
+</head>
+<body>
+<div class="portal-shell">
+    <aside class="portal-sidebar">
+        <div class="brand">Zurvan</div>
+        <div class="brand-sub">Customer Portal</div>
+
+        <div class="nav-section">Usage</div>
+        <a class="nav-link active" asp-area="Portal" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+
+        <div class="nav-section">Account</div>
+        <form asp-area="Portal" asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="nav-link nav-button">Sign out</button>
+        </form>
+    </aside>
+
+    <main class="portal-main">
+        @RenderBody()
+    </main>
+</div>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
