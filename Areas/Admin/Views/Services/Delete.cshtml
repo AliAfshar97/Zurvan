@@ -9,7 +9,7 @@
 
 <div class="card">
     <p>Are you sure you want to delete <strong>@Model.DisplayName</strong> (@Model.Name/@Model.Version)?</p>
-    <p class="text-muted">This will also delete all operations, contacts, and documents linked to this service.</p>
+    <p class="text-muted">This will also delete all API routes, contacts, and documents linked to this service.</p>
     <form asp-action="Delete" method="post" class="actions" style="margin-top: 1rem;">
         <input type="hidden" asp-for="Id" />
         <button type="submit" class="btn btn-danger">Delete</button>

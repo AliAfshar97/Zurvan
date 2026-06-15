@@ -1,6 +1,6 @@
 @model Zurvan.ViewModels.Admin.OperationTestViewModel
 @{
-    ViewData["Title"] = "Test Operation";
+    ViewData["Title"] = "Test Route";
     var curlCall = $"curl -X {Model.Operation.HttpMethod} \"{Model.GatewayCallUrl}\" -H \"Authorization: Bearer YOUR_TOKEN\"";
     var curlToken = $"curl -X POST \"{Model.TokenUrl}\" -H \"Content-Type: application/json\" -d \"{{\\\"grant_type\\\":\\\"password\\\",\\\"username\\\":\\\"YOUR_USER\\\",\\\"password\\\":\\\"YOUR_PASSWORD\\\"}}\"";
     var curlApiKey = $"curl -X {Model.Operation.HttpMethod} \"{Model.GatewayCallUrl}\" -H \"X-API-KEY: YOUR_API_KEY\"";
@@ -8,12 +8,12 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Test Operation</h1>
+        <h1 class="page-title">Test Route</h1>
         <p class="text-muted">@Model.ServiceDisplayName — <span class="badge badge-info">@Model.Operation.HttpMethod</span> <code>@Model.Operation.Path</code></p>
     </div>
     <div class="actions">
         <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Operation.Id">Edit</a>
-        <a class="btn btn-secondary" asp-action="Index">All Operations</a>
+        <a class="btn btn-secondary" asp-action="Index">All API Routes</a>
     </div>
 </div>
 
@@ -24,7 +24,7 @@
     <table class="table" style="margin-top: 1rem;">
         <tr><th>Service</th><td>@Model.ServiceName / @Model.ServiceVersion</td></tr>
         <tr><th>Backend target</th><td>@Model.TargetUrl</td></tr>
-        <tr><th>Operation path</th><td><code>@Model.Operation.Path</code></td></tr>
+        <tr><th>Route path</th><td><code>@Model.Operation.Path</code></td></tr>
         <tr><th>HTTP method</th><td>@Model.Operation.HttpMethod</td></tr>
         <tr><th>Timeout</th><td>@Model.Operation.TimeOut seconds</td></tr>
     </table>
@@ -38,7 +38,7 @@
 </div>
 
 <div class="card">
-    <h3>Step 2 — Call the operation (Bearer token)</h3>
+    <h3>Step 2 — Call the route (Bearer token)</h3>
     <pre class="code-block" style="background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: 6px; overflow-x: auto;">@curlCall</pre>
 </div>
 
@@ -58,5 +58,5 @@
 
 <div class="card">
     <h3>After testing</h3>
-    <p class="text-muted">Successful and failed calls appear in <a asp-controller="Monitoring" asp-action="ServiceCalls">Service Call Logs</a> and the <a asp-controller="Monitoring" asp-action="Operations">Operations traffic</a> view.</p>
+    <p class="text-muted">Successful and failed calls appear in <a asp-controller="Monitoring" asp-action="ServiceCalls">Service Call Logs</a> and <a asp-controller="Monitoring" asp-action="Operations">Endpoint Traffic</a>.</p>
 </div>

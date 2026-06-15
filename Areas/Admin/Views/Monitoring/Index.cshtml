@@ -16,7 +16,7 @@
         </p>
     </div>
     <div class="actions">
-        <a class="btn btn-secondary" asp-action="Operations">Operations</a>
+        <a class="btn btn-secondary" asp-action="Operations">Endpoint Traffic</a>
         <a class="btn btn-secondary" asp-action="ServiceCalls">All Calls</a>
         <a class="btn btn-secondary" asp-action="Threats">Threats (@Model.Threats.Count)</a>
         <a class="btn btn-secondary" asp-action="AuditLogs">Audit Logs</a>
@@ -122,7 +122,7 @@
 
 <div class="card" style="margin-top: 1.5rem;">
     <div class="card-header-row">
-        <h3>Operations</h3>
+        <h3>Endpoint Traffic</h3>
         <a asp-action="Operations">View all (@Model.Operations.Count)</a>
     </div>
     <table class="data-table">
@@ -157,11 +157,11 @@
                     No endpoint traffic in the last hour.
                     @if (Model.Operations.Any())
                     {
-                        <span>@Model.Operations.Count operation(s) registered — waiting for API calls.</span>
+                        <span>@Model.Operations.Count route(s) registered — waiting for API calls.</span>
                     }
                     else
                     {
-                        <a asp-controller="Services" asp-action="Index">Define operations</a>
+                        <a asp-controller="Operations" asp-action="Index">Define API routes</a>
                         <span>under your services first.</span>
                     }
                 </td>

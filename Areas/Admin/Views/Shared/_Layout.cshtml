@@ -24,11 +24,11 @@
         <a class="nav-link @(activeNav == "audit-logs" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="AuditLogs">Audit Logs</a>
         <a class="nav-link @(activeNav == "health" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="ServiceHealth">Service Health</a>
         <a class="nav-link @(activeNav == "threats" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="Threats">Threat Detection</a>
-        <a class="nav-link @(activeNav == "operation-traffic" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="Operations">Operations</a>
+        <a class="nav-link @(activeNav == "operation-traffic" ? "active" : "")" asp-area="Admin" asp-controller="Monitoring" asp-action="Operations">Endpoint Traffic</a>
 
         <div class="nav-section">Gateway</div>
         <a class="nav-link" asp-area="Admin" asp-controller="Services" asp-action="Index">Services</a>
-        <a class="nav-link @(activeNav == "operations-mgmt" ? "active" : "")" asp-area="Admin" asp-controller="Operations" asp-action="Index">Operations</a>
+        <a class="nav-link @(activeNav == "operations-mgmt" ? "active" : "")" asp-area="Admin" asp-controller="Operations" asp-action="Index">API Routes</a>
         <a class="nav-link @(activeNav == "security-schemes" ? "active" : "")" asp-area="Admin" asp-controller="SecuritySchemes" asp-action="Index">Security Schemes</a>
         <a class="nav-link @(activeNav == "service-security" ? "active" : "")" asp-area="Admin" asp-controller="ServiceSecuritySchemes" asp-action="Index">Service Security</a>
 

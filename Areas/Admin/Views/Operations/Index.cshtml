@@ -1,16 +1,16 @@
 @model IList<Zurvan.ViewModels.Admin.OperationListItemViewModel>
 @{
-    ViewData["Title"] = "Operations";
+    ViewData["Title"] = "API Routes";
     var services = ViewBag.Services as IList<Zurvan.Entities.Service> ?? new List<Zurvan.Entities.Service>();
 }
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Operations</h1>
-        <p class="text-muted">Define gateway routes for each service. Each operation maps a path and HTTP method to the backend.</p>
+        <h1 class="page-title">API Routes</h1>
+        <p class="text-muted">Define gateway routes for each service. Each route maps a path and HTTP method to the backend.</p>
     </div>
     <div class="actions">
-        <a class="btn btn-primary" asp-action="Create">Add Operation</a>
+        <a class="btn btn-primary" asp-action="Create">Add Route</a>
         <a class="btn btn-secondary" asp-controller="Services" asp-action="Index">Manage Services</a>
     </div>
 </div>
@@ -19,15 +19,15 @@
 {
     <div class="card" style="border-left: 4px solid #f59e0b;">
         <h3>Get started</h3>
-        <p>Before you can add operations, create at least one <strong>Service</strong> (backend target URL).</p>
+        <p>Before you can add routes, create at least one <strong>Service</strong> (backend target URL).</p>
         <a class="btn btn-primary" asp-controller="Services" asp-action="Create">Create your first service</a>
     </div>
 }
 else if (!Model.Any())
 {
     <div class="card" style="border-left: 4px solid #3b82f6;">
-        <h3>No operations yet</h3>
-        <p>Pick a service and define its first operation (path + HTTP method).</p>
+        <h3>No routes yet</h3>
+        <p>Pick a service and define its first API route (path + HTTP method).</p>
         <div class="actions" style="margin-top: 1rem;">
             @foreach (var service in services)
             {
@@ -80,7 +80,7 @@ else
     <h3>How it works</h3>
     <ol style="margin: 0; padding-left: 1.25rem; color: var(--text-muted);">
         <li>Create a <strong>Service</strong> with a backend <code>TargetUrl</code>.</li>
-        <li>Add an <strong>Operation</strong> with the path your clients will call (e.g. <code>/api/users</code>).</li>
+        <li>Add an <strong>API route</strong> with the path your clients will call (e.g. <code>/api/users</code>).</li>
         <li>Clients call <code>/{serviceName}/{version}/{path}</code> on the gateway — use the <strong>Test</strong> button for a ready-made sample.</li>
     </ol>
 </div>
