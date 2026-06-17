@@ -26,7 +26,7 @@ public class DynamicProxyMiddleware(
             context.Request.Path.ToString()
                 .Split('/', StringSplitOptions.RemoveEmptyEntries)
                 .Skip(2));
-        
+
         // 🔥 استاندارد URL سازی
         var targetUrl = BuildUrl(service.TargetUrl, path, context.Request.QueryString);
 
@@ -100,15 +100,19 @@ public class DynamicProxyMiddleware(
                 payload = content; // 🔥 fallback
             }
 
-            await context.Response.WriteJsonAsync(
-                200,
-                ApiResponse<object>.Ok(
-                    payload,
-                    context.Response.StatusCode,
-                    context.TraceIdentifier
-                )
-            );
-            //await context.Response.WriteAsync(content);
+            //Todo : Test This Section
+            //Todo : (Make this Section Configurable Per Api ????)
+            if (_options.Gateway.EnableResponseTransformation)
+                await context.Response.WriteJsonAsync(
+                    200,
+                    ApiResponse<object>.Ok(
+                        payload,
+                        context.Response.StatusCode,
+                        context.TraceIdentifier
+                    )
+                );
+            else
+                await context.Response.WriteAsJsonAsync(payload);
         }
         catch (Exception e)
         {

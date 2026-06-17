@@ -29,6 +29,7 @@
     public class Gateway
     {
         public string NodeName { get; set; }
+        public bool EnableResponseTransformation { get; set; }
         public Listener Listener { get; set; }
         public HeaderPolicy Headers { get; set; }
         public Tracing Tracing { get; set; }
