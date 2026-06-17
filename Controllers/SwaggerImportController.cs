@@ -12,7 +12,7 @@ using OpenApiOperation = NSwag.OpenApiOperation;
 namespace Zurvan.Controllers;
 
 [ApiController]
-[ApiExplorerSettings(IgnoreApi = true)]
+//[ApiExplorerSettings(IgnoreApi = true)]
 [Route("Zurvan/swagger-import")]
 public class SwaggerImportController(ServiceContextService serviceContextService) : ControllerBase
 {
