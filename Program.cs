@@ -143,9 +143,13 @@ public class Program
         services.AddHttpContextAccessor();
         services.AddScoped<IAuditUserContext, AuditUserContext>();
 
-        // DbContext
+        // Sql Server DbContext
+        //services.AddDbContext<EsbDbContext>(options =>
+        //    options.UseSqlServer(config.GetConnectionString("Default")));
+
+
         services.AddDbContext<EsbDbContext>(options =>
-            options.UseSqlServer(config.GetConnectionString("Default")));
+            options.UseNpgsql(config.GetConnectionString("Default") ));
 
         // Polly HttpClient
         services.AddHttpClient("esb")
