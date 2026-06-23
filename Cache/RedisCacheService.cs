@@ -1,68 +1,78 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
 using Microsoft.Extensions.Options;
 using Zurvan.Config;
 
 namespace Zurvan.Cache;
 
-public class RedisCacheService(
-    IDistributedCache cache,
-    IOptions<AppSettings> options,
-    ILogger<RedisCacheService> logger)
+public class RedisCacheService
 {
+    private readonly IDatabase _db;
+    private readonly AppSettings _appSettings;
+    private readonly ILogger<RedisCacheService> _logger;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         ReferenceHandler = ReferenceHandler.IgnoreCycles
     };
 
-    private readonly AppSettings _appSettings = options.Value;
+    public RedisCacheService(
+        IConnectionMultiplexer redis,
+        IOptions<AppSettings> options,
+        ILogger<RedisCacheService> logger)
+    {
+        _db = redis.GetDatabase();
+        _appSettings = options.Value;
+        _logger = logger;
+    }
 
-    public async Task<T?> TryGetAsync<T>(string cacheKey, CancellationToken cancellationToken = default)
+    public async Task<T?> TryGetAsync<T>(string key, CancellationToken ct = default)
     {
         try
         {
-            var bytes = await cache.GetAsync(cacheKey, cancellationToken);
-            if (bytes is null or { Length: 0 })
+            var value = await _db.StringGetAsync(key);
+
+            if (!value.HasValue)
                 return default;
 
-            return JsonSerializer.Deserialize<T>(bytes, JsonOptions);
+            return JsonSerializer.Deserialize<T>(value!, JsonOptions);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Redis unavailable — cache read skipped for key {CacheKey}", cacheKey);
+            _logger.LogWarning(ex, "Redis read failed for key {Key}", key);
             return default;
         }
     }
 
-    public async Task SetAsync<T>(string cacheKey, T data, CancellationToken cancellationToken = default)
+    public async Task SetAsync<T>(string key, T data, CancellationToken ct = default)
     {
         try
         {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(data, JsonOptions);
-            await cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow =
-                    TimeSpan.FromSeconds(_appSettings.CacheSetting.AbsoluteExpirationSeconds),
-                SlidingExpiration = TimeSpan.FromSeconds(_appSettings.CacheSetting.SlidingExpirationSeconds)
-            }, cancellationToken);
+            var json = JsonSerializer.Serialize(data, JsonOptions);
+
+            await _db.StringSetAsync(
+                key,
+                json,
+                TimeSpan.FromSeconds(_appSettings.CacheSetting.AbsoluteExpirationSeconds)
+            );
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Redis unavailable — cache write skipped for key {CacheKey}", cacheKey);
+            _logger.LogWarning(ex, "Redis write failed for key {Key}", key);
         }
     }
 
-    public async Task RemoveAsync(string cacheKey, CancellationToken cancellationToken = default)
+    public async Task RemoveAsync(string key, CancellationToken ct = default)
     {
         try
         {
-            await cache.RemoveAsync(cacheKey, cancellationToken);
+            await _db.KeyDeleteAsync(key);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Redis unavailable — cache remove skipped for key {CacheKey}", cacheKey);
+            _logger.LogWarning(ex, "Redis delete failed for key {Key}", key);
         }
     }
 }

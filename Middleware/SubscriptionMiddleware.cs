@@ -33,9 +33,11 @@ namespace Zurvan.Middleware
 
                         return;
                     }
+                    context.Items["UserSubscription"] = userSubscription;
                 }
 
                 context.Items["TargetUrl"] = service.TargetUrl;
+                
 
                 await next(context);
             }
