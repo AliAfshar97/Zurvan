@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Zurvan.Entities;
 
 namespace Zurvan.Service;
@@ -25,8 +26,11 @@ public static class ServiceCallQuery
     public static IQueryable<ServiceCallLog> WhereGatewayApiCalls(this IQueryable<ServiceCallLog> query)
     {
         return query.Where(x =>
+            x.Path != null &&
             x.Path != "/favicon.ico" &&
             x.Path != "/robots.txt" &&
-            x.Path.IndexOf("/", 1) > 0);
+            EF.Functions.Like(x.Path, "%/%") &&
+            x.Path.Length > 1
+        );
     }
 }
