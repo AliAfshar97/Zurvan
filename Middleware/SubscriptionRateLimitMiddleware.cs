@@ -16,17 +16,23 @@ public class SubscriptionRateLimitMiddleware
 
     public async Task Invoke(HttpContext context)
     {
-        var userSubscription = (UserSubscription)context.Items["UserSubscription"]!;      
-        var key = $"sub:{userSubscription.Id}:user:{userSubscription.UserId}";
-
-        var count = await _redis.StringIncrementAsync(key);
-
-        if (count == 1)
+        var userSubscriptions = (List<UserSubscription>?)context.Items["UserSubscriptions"]!;
+        var rateLimitExceeded = true;
+        foreach (var userSubscription in userSubscriptions)
         {
-            await _redis.KeyExpireAsync(key, userSubscription.ExpireDate);
+            var key = $"sub:{userSubscription.Id}:user:{userSubscription.UserId}";
+            var count = await _redis.StringIncrementAsync(key);
+            if (count == 1)
+                await _redis.KeyExpireAsync(key, userSubscription.ExpireDate);
+
+            if (count <= userSubscription.SubscriptionSchema.Count)
+            {
+                context.Items["CurrentUserSubscription"] = userSubscription;
+                rateLimitExceeded = false;
+            }
         }
 
-        if (count > userSubscription.SubscriptionSchema.Count)
+        if (rateLimitExceeded)
         {
             await context.Response.WriteJsonAsync(
                     429,
