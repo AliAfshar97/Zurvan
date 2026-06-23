@@ -105,11 +105,13 @@
 
             app.Map("/health/live", () => Results.Ok("Alive"));
 
-            app.Map("/health/ready", async (EsbDbContext db) =>
+            app.Map("/health/ready", async (EsbDbContext db, IConnectionMultiplexer redis) =>
             {
                 var canConnect = await db.Database.CanConnectAsync();
+                var redisReady = redis.IsConnected;
 
-                return canConnect
+
+                return canConnect & redisReady
                     ? Results.Ok(new { status = "Ready" })
                     : Results.StatusCode(503);
             });
