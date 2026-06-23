@@ -71,6 +71,10 @@ public class RequestLoggingMiddleware(
                 ? "Fail"
                 : "Success";
 
+        // TODO: Log the user's subscription ID and subscription scheme for auditing and traceability
+        // TODO: Optionally log request and response payloads along with content type for debugging and tracing purposes
+        // TODO: Enrich logs with Nginx TLS offloading metadata (real IP headers, node identity, startup timestamp) for distributed tracing and observability
+        // TODO: Log OAuth client ID for authentication tracing and audit purposes (ensure OAuth 2.0 compatibility)
         if (statusCode == 401)
         {
             _apiLogger.LogWarning(

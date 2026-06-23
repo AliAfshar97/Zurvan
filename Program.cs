@@ -24,7 +24,8 @@
     using Zurvan.Service;
     using Zurvan.Swagger;
 
-    namespace Zurvan;
+    // TODO: Test core and UI functionality across different types of REST services
+namespace Zurvan;
 
     public class Program
     {
@@ -137,11 +138,12 @@
             {
                 var redisConfig = builder.Configuration
                     .GetSection("Redis")
-                    .Get<Zurvan.Config.Redis>();
+                    .Get<Redis>();
 
                 if (redisConfig == null || string.IsNullOrEmpty(redisConfig.Configuration))
                     throw new Exception("Redis configuration is missing");
 
+                // TODO: Review and improve Redis security configuration (authentication, network exposure, encryption, and access control)
                 return ConnectionMultiplexer.Connect(redisConfig.Configuration);
             });
 

@@ -18,6 +18,7 @@ public class SubscriptionRateLimitMiddleware
     {
         var userSubscriptions = (List<UserSubscription>?)context.Items["UserSubscriptions"]!;
         var rateLimitExceeded = true;
+        // TODO: Evaluate whether allowing reset of an individual user's subscription counter is a valid business requirement
         foreach (var userSubscription in userSubscriptions)
         {
             var key = $"sub:{userSubscription.Id}:user:{userSubscription.UserId}";
