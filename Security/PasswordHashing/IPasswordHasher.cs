@@ -1,8 +1,5 @@
 ﻿namespace Zurvan.Security.PasswordHashing
 {
-    public interface IPasswordHasher
-    {
-        string Hash(string password);
-        bool Verify(string password, string storedHash);
-    }
+    public interface IPasswordHasher  : IHasher { }
+    
 }

@@ -20,7 +20,8 @@
     using Zurvan.Middleware;
     using Zurvan.Repository;
     using Zurvan.Repository.Admin;
-    using Zurvan.Security.PasswordHashing;
+using Zurvan.Security;
+using Zurvan.Security.PasswordHashing;
     using Zurvan.Service;
     using Zurvan.Swagger;
 
@@ -193,10 +194,11 @@ namespace Zurvan;
             services.AddScoped<SecurityAdminRepository>();
             services.AddScoped<SubscriptionAdminRepository>();
             services.AddScoped<SwaggerBuilder>();
-            services.AddScoped<IPasswordHasher,Argon2PasswordHasher>();
+            services.AddScoped<IPasswordHasher, Argon2PasswordHasher>();
+            services.AddScoped<IMD5Hasher, MD5Hasher>();
 
-            // Options
-            services.AddOptions<AppSettings>()
+        // Options
+        services.AddOptions<AppSettings>()
                 .Bind(config)
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
@@ -359,7 +361,6 @@ namespace Zurvan;
                     esbApp.UseMiddleware<SubscriptionRateLimitMiddleware>();
                     esbApp.UseMiddleware<CredentialEnrichmentMiddleware>();
                     esbApp.UseMiddleware<DynamicProxyMiddleware>();
-
                 });
         }
     }
