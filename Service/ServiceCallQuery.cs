@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Zurvan.Entities;
 
 namespace Zurvan.Service;
@@ -19,7 +20,7 @@ public static class ServiceCallQuery
             return false;
 
         // ESB routes are /{service}/{version}/...
-        return path.IndexOf('/', 1) > 0;
+        return path.Length > 1 && path.IndexOf('/', 1) > 0;
     }
 
     public static IQueryable<ServiceCallLog> WhereGatewayApiCalls(this IQueryable<ServiceCallLog> query)
@@ -27,6 +28,6 @@ public static class ServiceCallQuery
         return query.Where(x =>
             x.Path != "/favicon.ico" &&
             x.Path != "/robots.txt" &&
-            x.Path.IndexOf("/", 1) > 0);
+            EF.Functions.Like(x.Path, "/%/%"));
     }
 }

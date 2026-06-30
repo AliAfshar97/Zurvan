@@ -6,9 +6,18 @@
         public Logging Logging { get; set; }
         public Gateway Gateway { get; set; }
         public Security Security { get; set; }
-        public CacheSetting CacheSetting { get; set; }
-        public Redis Redis { get; set; }
-    }
+    public CacheSetting CacheSetting { get; set; }
+    public MonitoringCacheSetting MonitoringCache { get; set; }
+    public Redis Redis { get; set; }
+}
+
+public class MonitoringCacheSetting
+{
+    public int LiveStatsSeconds { get; set; } = 15;
+    public int OperationsCenterSeconds { get; set; } = 15;
+    public int ThreatsSeconds { get; set; } = 30;
+    public int PortalUsageSeconds { get; set; } = 30;
+}
 
     public class ConnectionStrings
     {

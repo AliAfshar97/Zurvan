@@ -65,4 +65,31 @@ public class RedisCacheService(
             logger.LogWarning(ex, "Redis unavailable — cache remove skipped for key {CacheKey}", cacheKey);
         }
     }
+
+    public async Task<T> GetOrSetAsync<T>(
+        string cacheKey,
+        Func<CancellationToken, Task<T>> factory,
+        TimeSpan? ttl = null,
+        CancellationToken cancellationToken = default)
+    {
+        var cached = await TryGetAsync<T>(cacheKey, cancellationToken);
+        if (cached is not null)
+            return cached;
+
+        var value = await factory(cancellationToken);
+        try
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(value, JsonOptions);
+            await cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = ttl ?? TimeSpan.FromSeconds(_appSettings.CacheSetting.AbsoluteExpirationSeconds)
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Redis unavailable — cache write skipped for key {CacheKey}", cacheKey);
+        }
+
+        return value;
+    }
 }
