@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using StackExchange.Redis;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 using Zurvan.Config;
 
 namespace Zurvan.Cache;
@@ -46,7 +46,7 @@ public class RedisCacheService
         }
     }
 
-    public async Task SetAsync<T>(string key, T data, CancellationToken ct = default)
+    public async Task SetAsync<T>(string key, T data, TimeSpan? ttl = null, CancellationToken ct = default)
     {
         try
         {
@@ -55,7 +55,7 @@ public class RedisCacheService
             await _db.StringSetAsync(
                 key,
                 json,
-                TimeSpan.FromSeconds(_appSettings.CacheSetting.AbsoluteExpirationSeconds)
+                ttl ?? TimeSpan.FromSeconds(_appSettings.CacheSetting.AbsoluteExpirationSeconds)
             );
         }
         catch (Exception ex)
@@ -74,5 +74,20 @@ public class RedisCacheService
         {
             _logger.LogWarning(ex, "Redis delete failed for key {Key}", key);
         }
+    }
+
+    public async Task<T> GetOrSetAsync<T>(
+        string cacheKey,
+        Func<CancellationToken, Task<T>> factory,
+        TimeSpan? ttl = null,
+        CancellationToken cancellationToken = default)
+    {
+        var cached = await TryGetAsync<T>(cacheKey, cancellationToken);
+        if (cached is not null)
+            return cached;
+
+        var value = await factory(cancellationToken);
+        await SetAsync(cacheKey, value, ttl, cancellationToken);
+        return value;
     }
 }

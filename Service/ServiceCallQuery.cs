@@ -20,7 +20,7 @@ public static class ServiceCallQuery
             return false;
 
         // ESB routes are /{service}/{version}/...
-        return path.IndexOf('/', 1) > 0;
+        return path.Length > 1 && path.IndexOf('/', 1) > 0;
     }
 
     public static IQueryable<ServiceCallLog> WhereGatewayApiCalls(this IQueryable<ServiceCallLog> query)

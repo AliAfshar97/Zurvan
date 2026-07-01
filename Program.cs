@@ -40,12 +40,37 @@ namespace Zurvan;
 
             var app = builder.Build();
 
-            ConfigureBaseAddress(app);
-            ConfigureHealthCheck(app);
-            ConfigurePipelines(app);
+        VerifyDatabaseConnectivity(app);
 
-            app.Run();
+        ConfigureBaseAddress(app);
+        ConfigureHealthCheck(app);
+        ConfigurePipelines(app);
+
+        app.Run();
+    }
+
+    private static void VerifyDatabaseConnectivity(WebApplication app)
+    {
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<EsbDbContext>();
+            if (!db.Database.CanConnect())
+            {
+                throw new InvalidOperationException("Database.CanConnect() returned false.");
+            }
+
+            Log.Information("PostgreSQL connection verified.");
         }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex,
+                "Cannot connect to PostgreSQL. Check ConnectionStrings:Default in appsettings.json " +
+                "(Host, Port, username, password). Ensure the server is running and reachable from this machine, " +
+                "then run: dotnet ef database update");
+            throw;
+        }
+    }
 
         private static void ConfigureLogger(WebApplicationBuilder builder)
         {
@@ -131,24 +156,47 @@ namespace Zurvan;
             var services = builder.Services;
             var config = builder.Configuration;
 
-            services.AddControllersWithViews();
-            services.AddEndpointsApiExplorer();
-            services.AddSwaggerGen();
-            services.AddSingleton<RedisCacheService>();
-            services.AddSingleton<IConnectionMultiplexer>(sp =>
-            {
-                var redisConfig = builder.Configuration
-                    .GetSection("Redis")
-                    .Get<Redis>();
+        //AfshinChanges
+        //services.AddControllersWithViews();
+        //services.AddEndpointsApiExplorer();
+        //services.AddSwaggerGen();
+        //services.AddSingleton<RedisCacheService>();
+        //services.AddSingleton<IConnectionMultiplexer>(sp =>
+        //{
+        //    var redisConfig = builder.Configuration
+        //        .GetSection("Redis")
+        //        .Get<Redis>();
 
-                if (redisConfig == null || string.IsNullOrEmpty(redisConfig.Configuration))
-                    throw new Exception("Redis configuration is missing");
+        //    if (redisConfig == null || string.IsNullOrEmpty(redisConfig.Configuration))
+        //        throw new Exception("Redis configuration is missing");
 
-                // TODO: Review and improve Redis security configuration (authentication, network exposure, encryption, and access control)
-                return ConnectionMultiplexer.Connect(redisConfig.Configuration);
-            });
+        //    // TODO: Review and improve Redis security configuration (authentication, network exposure, encryption, and access control)
+        //    return ConnectionMultiplexer.Connect(redisConfig.Configuration);
+        //});
 
-            services.AddTransient<LoggingHandler>();
+        //services.AddTransient<LoggingHandler>();
+
+
+
+        services.AddControllersWithViews();
+        services.AddEndpointsApiExplorer();
+        services.AddSwaggerGen();
+        services.AddStackExchangeRedisCache(options =>
+        {
+            var redis = config.GetSection("Redis").Get<Config.Redis>()
+                ?? throw new InvalidOperationException("Redis configuration is missing.");
+            options.Configuration = redis.Configuration;
+            options.InstanceName = redis.InstanceName;
+        });
+        services.AddSingleton<RedisCacheService>();
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        {
+            var redis = config.GetSection("Redis").Get<Config.Redis>()
+                ?? throw new InvalidOperationException("Redis configuration is missing.");
+            return ConnectionMultiplexer.Connect(redis.Configuration);
+        });
+        services.AddSingleton<ServiceCallStatsCache>();
+        services.AddTransient<LoggingHandler>();
 
             services.AddHttpContextAccessor();
             services.AddScoped<IAuditUserContext, AuditUserContext>();
@@ -158,8 +206,20 @@ namespace Zurvan;
             //    options.UseSqlServer(config.GetConnectionString("Default")));
 
 
-            services.AddDbContext<EsbDbContext>(options =>
-                options.UseNpgsql(config.GetConnectionString("Default") ));
+        services.AddDbContext<EsbDbContext>(options =>
+        {
+            var connectionString = config.GetConnectionString("Default")
+                ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
+
+            options.UseNpgsql(connectionString, npgsql =>
+            {
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(5),
+                    errorCodesToAdd: null);
+                npgsql.CommandTimeout(60);
+            });
+        });
 
             // Polly HttpClient
             services.AddHttpClient("esb")
