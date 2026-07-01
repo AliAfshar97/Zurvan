@@ -259,7 +259,7 @@ namespace Zurvan.Migrations
                     b.Property<string>("Summary")
                         .HasColumnType("text");
 
-                    b.Property<int>("TimeOut")
+                    b.Property<int>("Timeout")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Options;
+using System.Net.Http;
 using System.Text.Json;
 using Zurvan.Config;
 using Zurvan.Context;
@@ -21,11 +22,12 @@ public class DynamicProxyMiddleware(
     public async Task Invoke(HttpContext context)
     {
 
-        
+
         var logContext = context.Items["ApiLog"] as ApiLogContext;
 
         var service = (Entities.Service?)context.Items["Service"];
         var endpoint = (Operation)context.Items["Endpoint"]!;
+
 
         var path = string.Join('/',
             context.Request.Path.ToString()
@@ -82,7 +84,11 @@ public class DynamicProxyMiddleware(
             logContext.RequestOutTime = DateTime.UtcNow;
             logContext.TargetUrl = targetUrl;
 
-            var response = await _httpClient.SendAsync(targetRequest);
+
+            int timeoutValue = endpoint.Timeout == 0 ? _options.Gateway.Timeout : endpoint.Timeout;
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutValue));
+
+            var response = await _httpClient.SendAsync(targetRequest, cts.Token);
             context.Response.StatusCode = (int)response.StatusCode;
 
             if (response.Content.Headers.ContentType != null)
@@ -100,19 +106,14 @@ public class DynamicProxyMiddleware(
             object? payload;
 
             if (response.Content.Headers.ContentType?.MediaType?.Contains("json") == true)
-            {
                 payload = JsonDocument.Parse(content);
-            }
             else
-            {
-                payload = content; // 🔥 fallback
-            }
+                payload = content;
 
 
             logContext.ResponseInTime = DateTime.UtcNow;
             logContext.StatusCode = (int)response.StatusCode;
-            //Todo : Test This Section
-            //Todo : (Make this Section Configurable Per Api ????)
+
             if (_options.Gateway.EnableResponseTransformation)
                 await context.Response.WriteJsonAsync(
                     200,
@@ -124,11 +125,24 @@ public class DynamicProxyMiddleware(
                 );
             else
                 await context.Response.WriteAsJsonAsync(payload);
+            logContext.RequestOutTime = DateTime.UtcNow;
+        }
+        catch (TaskCanceledException e)
+        {
+            var message = env.IsDevelopment() ? e.ToString() : "Error occurred while forwarding the request to the backend service.";
+            await context.Response.WriteJsonAsync(
+                504,
+                ApiResponse<object>.Fail(
+                    504,
+                    message,
+                    context.TraceIdentifier
+                )
+            );
         }
         catch (Exception e)
         {
             var message = env.IsDevelopment()
-                ? e.ToString() // 🔥 کل خطا
+                ? e.ToString()
                 : "Error occurred while forwarding the request to the backend service.";
 
             await context.Response.WriteJsonAsync(
@@ -140,6 +154,7 @@ public class DynamicProxyMiddleware(
                 )
             );
         }
+
         await next(context);
     }
 
