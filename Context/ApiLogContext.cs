@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using Zurvan.Security;
-
 public class ApiLogContext
 {
     public string? Node { get; set; }
@@ -47,7 +46,6 @@ public class ApiLogContext
         return JsonSerializer.Serialize(this, _jsonOptions);
     }
 
-    // 🔐 تولید hash (dependency inject میشه)
     public string ComputeHash(IMD5Hasher hasher)
     {
         return hasher.Hash(BuildLogJson());
