@@ -9,6 +9,7 @@ namespace Zurvan.Areas.Admin.Controllers;
 [Area("Admin")]
 public class HomeController(EsbDbContext db, AdminMonitoringService monitoring) : Controller
 {
+    // TODO: We should add authentication and authorization in the next version
     public async Task<IActionResult> Index()
     {
         ViewData["ActiveNav"] = "dashboard";

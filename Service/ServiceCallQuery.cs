@@ -26,8 +26,11 @@ public static class ServiceCallQuery
     public static IQueryable<ServiceCallLog> WhereGatewayApiCalls(this IQueryable<ServiceCallLog> query)
     {
         return query.Where(x =>
+            x.Path != null &&
             x.Path != "/favicon.ico" &&
             x.Path != "/robots.txt" &&
-            EF.Functions.Like(x.Path, "/%/%"));
+            EF.Functions.Like(x.Path, "%/%") &&
+            x.Path.Length > 1
+        );
     }
 }

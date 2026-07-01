@@ -11,6 +11,7 @@ public class AuthController(TokenService tokenService) : ControllerBase
     [HttpPost("token")]
     public async Task<IActionResult> Token([FromBody] TokenRequest request)
     {
+        // TODO: Log OAuth 2.0 client_id for authentication tracing and audit purposes — why was this not logged earlier?
         if (!ModelState.IsValid)
         {
             return BadRequest(new

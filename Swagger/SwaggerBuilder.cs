@@ -104,22 +104,30 @@ namespace Zurvan.Swagger
                     // 🔹 Request Body (برای POST/PUT)
                     if (!string.IsNullOrEmpty(endpoint.RequestBody))
                     {
-
-                        var body = JsonConvert.DeserializeObject<RequestBodyDefinition>(endpoint.RequestBody);
-
-                        var schema = MapToOpenApiSchema(body.Schema);
-
-                        operation.RequestBody = new OpenApiRequestBody
+                        try
                         {
-                            Required = body.Required,
-                            Content = new Dictionary<string, OpenApiMediaType>
+                            var body = JsonConvert.DeserializeObject<RequestBodyDefinition>(endpoint.RequestBody);
+
+                            var schema = MapToOpenApiSchema(body.Schema);
+
+                            operation.RequestBody = new OpenApiRequestBody
                             {
-                                [body.ContentType] = new OpenApiMediaType
+                                Required = body.Required,
+                                Content = new Dictionary<string, OpenApiMediaType>
                                 {
-                                    Schema = schema
+                                    [body.ContentType] = new OpenApiMediaType
+                                    {
+                                        Schema = schema
+                                    }
                                 }
-                            }
-                        };
+                            };
+                        }
+                        catch (Exception ex)
+                        {
+
+                            throw;
+                        }
+                        
                     }
 
                     var method = MapToOperationType(endpoint.HttpMethod);

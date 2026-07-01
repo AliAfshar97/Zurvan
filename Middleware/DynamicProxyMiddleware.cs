@@ -1,6 +1,7 @@
-﻿using System.Text.Json;
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
+using System.Text.Json;
 using Zurvan.Config;
+using Zurvan.Context;
 using Zurvan.Dto.Response;
 using Zurvan.Entities;
 using Zurvan.Extensions;
@@ -19,6 +20,10 @@ public class DynamicProxyMiddleware(
 
     public async Task Invoke(HttpContext context)
     {
+
+        
+        var logContext = context.Items["ApiLog"] as ApiLogContext;
+
         var service = (Entities.Service?)context.Items["Service"];
         var endpoint = (Operation)context.Items["Endpoint"]!;
 
@@ -72,6 +77,11 @@ public class DynamicProxyMiddleware(
                     targetRequest.Content?.Headers.TryAddWithoutValidation(header.Name, header.Value);
 
 
+
+
+            logContext.RequestOutTime = DateTime.UtcNow;
+            logContext.TargetUrl = targetUrl;
+
             var response = await _httpClient.SendAsync(targetRequest);
             context.Response.StatusCode = (int)response.StatusCode;
 
@@ -83,8 +93,6 @@ public class DynamicProxyMiddleware(
 
             foreach (var blockedHeader in _options.Gateway.Headers.Response.Blocked)
                 response.Headers.Remove(blockedHeader);
-
-
 
 
             var content = await response.Content.ReadAsStringAsync();
@@ -100,6 +108,9 @@ public class DynamicProxyMiddleware(
                 payload = content; // 🔥 fallback
             }
 
+
+            logContext.ResponseInTime = DateTime.UtcNow;
+            logContext.StatusCode = (int)response.StatusCode;
             //Todo : Test This Section
             //Todo : (Make this Section Configurable Per Api ????)
             if (_options.Gateway.EnableResponseTransformation)
@@ -121,14 +132,15 @@ public class DynamicProxyMiddleware(
                 : "Error occurred while forwarding the request to the backend service.";
 
             await context.Response.WriteJsonAsync(
-                500,
+                503,
                 ApiResponse<object>.Fail(
-                    500,
+                    503,
                     message,
                     context.TraceIdentifier
                 )
             );
         }
+        await next(context);
     }
 
     private string BuildUrl(string baseUrl, string path, QueryString query)

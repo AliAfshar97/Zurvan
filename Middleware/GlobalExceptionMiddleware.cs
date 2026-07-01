@@ -1,4 +1,5 @@
-﻿using Zurvan.Dto.Response;
+﻿
+using Zurvan.Dto.Response;
 using Zurvan.Extensions;
 
 namespace Zurvan.Middleware;
@@ -10,6 +11,13 @@ public class GlobalExceptionMiddleware(
 {
     public async Task InvokeAsync(HttpContext context)
     {
+        var logContext = new ApiLogContext
+        {
+            RequestInTime = DateTime.UtcNow
+        };
+
+        context.Items["ApiLog"] = logContext;
+
         try
         {
             await next(context);
