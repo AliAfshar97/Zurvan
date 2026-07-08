@@ -72,7 +72,7 @@ public class DynamicProxyMiddleware(
             var securityHeaders = (IDictionary<string, string>?)context.Items["securityHeader"];
             if (securityHeaders is not null)
                 foreach (var item in securityHeaders)
-                    targetRequest.Headers.Add(item.Key, item.Value);
+                    targetRequest.Headers.TryAddWithoutValidation(item.Key, item.Value);
 
             if (endpoint.Headers is not null)
                 foreach (var header in endpoint.Headers)

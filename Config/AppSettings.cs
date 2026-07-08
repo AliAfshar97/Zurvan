@@ -40,10 +40,18 @@ public class MonitoringCacheSetting
         public string NodeName { get; set; }
         public bool EnableResponseTransformation { get; set; }
         public Listener Listener { get; set; }
+        public TLS TLS { get; set; }
         public HeaderPolicy Headers { get; set; }
         public Tracing Tracing { get; set; }
         public int Timeout { get; set; }
         public List<Route> Routes { get; set; }
+    }
+
+    public class TLS
+    {
+        public bool SkipCertificateValidation { get; set; }
+        public string Protocols { get; set; }
+
     }
 
     public class Listener
