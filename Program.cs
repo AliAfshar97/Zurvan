@@ -66,7 +66,6 @@ public class Program
 
                 if (corsSettings.AllowCredentials)
                 {
-                    policy.SetIsOriginAllowed(origin => true);
                     policy.AllowCredentials();
                 }
             });
@@ -180,28 +179,6 @@ public class Program
     {
         var services = builder.Services;
         var config = builder.Configuration;
-
-        //AfshinChanges
-        //services.AddControllersWithViews();
-        //services.AddEndpointsApiExplorer();
-        //services.AddSwaggerGen();
-        //services.AddSingleton<RedisCacheService>();
-        //services.AddSingleton<IConnectionMultiplexer>(sp =>
-        //{
-        //    var redisConfig = builder.Configuration
-        //        .GetSection("Redis")
-        //        .Get<Redis>();
-
-        //    if (redisConfig == null || string.IsNullOrEmpty(redisConfig.Configuration))
-        //        throw new Exception("Redis configuration is missing");
-
-        //    // TODO: Review and improve Redis security configuration (authentication, network exposure, encryption, and access control)
-        //    return ConnectionMultiplexer.Connect(redisConfig.Configuration);
-        //});
-
-        //services.AddTransient<LoggingHandler>();
-
-
 
         services.AddControllersWithViews();
         services.AddEndpointsApiExplorer();
@@ -351,6 +328,7 @@ public class Program
 
                     ValidateLifetime = true,
 
+                    //Todo : What Is This Exatly: 
                     ValidateIssuerSigningKey = false,
                     IssuerSigningKey = new X509SecurityKey(cert),
 
