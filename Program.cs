@@ -328,8 +328,7 @@ public class Program
 
                     ValidateLifetime = true,
 
-                    //Todo : What Is This Exatly: 
-                    ValidateIssuerSigningKey = false,
+                    ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new X509SecurityKey(cert),
 
                     RequireSignedTokens = true
@@ -337,7 +336,12 @@ public class Program
 
                 options.Events = new JwtBearerEvents
                 {
-                    OnAuthenticationFailed = ctx => Task.CompletedTask,
+                    OnAuthenticationFailed = ctx =>
+                    {
+                        //Info : For Debug
+                        var context = ctx;
+                        return Task.CompletedTask;
+                    },
                     OnTokenValidated = ctx => Task.CompletedTask
                 };
             })
