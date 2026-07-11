@@ -37,7 +37,7 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         ConfigureServices(builder);
-
+        ConfigureCors(builder);
         ConfigureLogger(builder);
 
         var app = builder.Build();
@@ -49,6 +49,28 @@ public class Program
         ConfigurePipelines(app);
 
         app.Run();
+    }
+
+    private static void ConfigureCors(WebApplicationBuilder builder)
+    {
+        var corsSettings = builder.Configuration.GetSection("Cors").Get<Cors>();
+
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("GatewayCors", policy =>
+            {
+                policy
+                    .WithOrigins(corsSettings.AllowedOrigins.ToArray())
+                    .WithMethods(corsSettings.AllowedMethods.ToArray())
+                    .WithHeaders(corsSettings.AllowedHeaders.ToArray());
+
+                if (corsSettings.AllowCredentials)
+                {
+                    policy.SetIsOriginAllowed(origin => true);
+                    policy.AllowCredentials();
+                }
+            });
+        });
     }
 
     private static void VerifyDatabaseConnectivity(WebApplication app)
@@ -408,6 +430,10 @@ public class Program
         // =========================
         app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/Zurvan"), zurvan =>
         {
+            // TODO: Please review and validate the CORS policy configuration for the frontend (UI).
+            // TODO: Ensure it correctly handles allowed origins, headers, and credentials if required.
+            // TODO: The token endpoint (/zurvan/auth/token) is currently under the Admin UI pipeline.
+            zurvan.UseCors("GatewayCors");
             zurvan.UseMiddleware<AdminAuditMiddleware>();
             zurvan.UseRouting();
             zurvan.UseAuthentication();
@@ -437,6 +463,7 @@ public class Program
                 !ctx.Request.Path.StartsWithSegments("/health"),
             esbApp =>
             {
+                esbApp.UseCors("GatewayCors");
                 esbApp.UseAuthentication();
                 esbApp.UseAuthorization();
                 esbApp.UseMiddleware<GlobalExceptionMiddleware>();

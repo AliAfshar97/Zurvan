@@ -16,7 +16,6 @@ public class UserService(UserRepository userRepository, RedisCacheService redisC
             return cached;
         }
 
-        //Todo : Exception In Here when Send an ApiKey !!!
         var user = await userRepository.GetUserByApiKey(key);
 
         if (user != null)
