@@ -52,4 +52,32 @@ public class UserAdminRepository(EsbDbContext db)
         db.ApiKeys.Remove(apiKey);
         await db.SaveChangesAsync();
     }
+
+    public Task<User?> GetByUsernameForAuthAsync(string username) =>
+        db.Users
+            .Include(u => u.UserRoles)
+            .ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(u => u.UserName == username);
+
+    public Task<List<Role>> GetAllRolesAsync() =>
+        db.Roles.AsNoTracking().OrderBy(r => r.Name).ToListAsync();
+
+    public async Task AssignRoleAsync(int userId, int roleId)
+    {
+        if (await db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == roleId))
+            return;
+
+        db.UserRoles.Add(new UserRole { UserId = userId, RoleId = roleId });
+        await db.SaveChangesAsync();
+    }
+
+    public async Task RemoveRoleAsync(int userId, int roleId)
+    {
+        var userRole = await db.UserRoles.FirstOrDefaultAsync(ur => ur.UserId == userId && ur.RoleId == roleId);
+        if (userRole is null)
+            return;
+
+        db.UserRoles.Remove(userRole);
+        await db.SaveChangesAsync();
+    }
 }

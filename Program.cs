@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Zurvan.Audit;
+using Zurvan.Auth;
 using Zurvan.Cache;
 using Zurvan.Config;
 using Zurvan.Context;
@@ -41,6 +43,7 @@ namespace Zurvan;
             var app = builder.Build();
 
         VerifyDatabaseConnectivity(app);
+        AdminRoleInitializer.InitializeAsync(app.Services, app.Environment).GetAwaiter().GetResult();
 
         ConfigureBaseAddress(app);
         ConfigureHealthCheck(app);
@@ -197,6 +200,8 @@ namespace Zurvan;
         });
         services.AddSingleton<ServiceCallStatsCache>();
         services.AddTransient<LoggingHandler>();
+        services.AddMemoryCache();
+        services.AddScoped<AdminAuthService>();
 
             services.AddHttpContextAccessor();
             services.AddScoped<IAuditUserContext, AuditUserContext>();
@@ -284,6 +289,8 @@ namespace Zurvan;
             var certPath = Path.Combine(Environment.CurrentDirectory, security.Jwt.SigningKey.Path);
             var cert = new X509Certificate2(certPath, security?.Jwt.SigningKey.Password);
 
+            var adminAuth = builder.Configuration.GetSection("AdminAuth").Get<AdminAuthSettings>() ?? new AdminAuthSettings();
+
             builder.Services.AddAuthentication(options =>
                 {
                     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -319,12 +326,33 @@ namespace Zurvan;
                     options.AccessDeniedPath = "/Zurvan/portal/account/login";
                     options.ExpireTimeSpan = TimeSpan.FromHours(8);
                     options.SlidingExpiration = true;
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                })
+                .AddCookie(AdminAuthConstants.Scheme, options =>
+                {
+                    options.Cookie.Name = AdminAuthConstants.CookieName;
+                    options.LoginPath = "/Zurvan/admin/account/login";
+                    options.AccessDeniedPath = "/Zurvan/admin/account/login";
+                    options.ExpireTimeSpan = TimeSpan.FromHours(adminAuth.SessionHours);
+                    options.SlidingExpiration = true;
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Strict;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                 });
         }
 
         private static void ConfigureAuth(IServiceCollection services, IConfiguration config)
         {
-            // Placeholder for future policies / authorization
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy(AdminAuthConstants.Policy, policy =>
+                {
+                    policy.AddAuthenticationSchemes(AdminAuthConstants.Scheme);
+                    policy.RequireRole(AdminAuthConstants.AdminRole);
+                });
+            });
         }
 
         private static void ConfigureKestrel(WebApplicationBuilder builder)

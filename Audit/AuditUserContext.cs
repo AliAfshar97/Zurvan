@@ -41,13 +41,20 @@ public sealed class AuditUserContext(IHttpContextAccessor httpContextAccessor) :
         if (context.User.Identity is { IsAuthenticated: true })
         {
             var idClaim = context.User.Claims.FirstOrDefault(c => c.Type == "id")?.Value;
-            var nameClaim = context.User.Claims.FirstOrDefault(c => c.Type == "name" || c.Type == "sub")?.Value;
+            var nameClaim = context.User.Claims.FirstOrDefault(c =>
+                c.Type == System.Security.Claims.ClaimTypes.Name ||
+                c.Type == System.Security.Claims.ClaimTypes.GivenName ||
+                c.Type == "name" ||
+                c.Type == "sub")?.Value;
+
+            var resolvedAccessBy = accessBy?.ToString()
+                ?? (context.User.Identity.AuthenticationType == "Admin" ? "Admin" : "Bearer");
 
             return new AuditUserInfo
             {
                 UserId = int.TryParse(idClaim, out var id) ? id : null,
                 UserName = nameClaim,
-                AccessBy = "Bearer",
+                AccessBy = resolvedAccessBy,
                 IpAddress = ip,
                 CorrelationId = correlationId?.ToString(),
                 Source = source

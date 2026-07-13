@@ -12,7 +12,7 @@ namespace Zurvan.Areas.Admin.Controllers;
 public class UsersController(
     UserAdminRepository repository,
     IPasswordHasher passwordHasher,
-    RedisCacheService cache) : Controller
+    RedisCacheService cache) : AdminControllerBase
 {
     public async Task<IActionResult> Index()
     {
@@ -24,6 +24,7 @@ public class UsersController(
     {
         var user = await repository.GetByIdAsync(id);
         if (user is null) return NotFound();
+        ViewBag.AllRoles = await repository.GetAllRolesAsync();
         return View(user);
     }
 
@@ -151,6 +152,30 @@ public class UsersController(
         if (apiKey is not null)
             await cache.RemoveAsync($"user-key:{apiKey.Key}");
 
+        return RedirectToAction(nameof(Details), new { id = userId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignRole(int userId, int roleId)
+    {
+        var user = await repository.GetByIdAsync(userId);
+        if (user is null) return NotFound();
+
+        await repository.AssignRoleAsync(userId, roleId);
+        await cache.RemoveAsync($"user-id:{userId}");
+        return RedirectToAction(nameof(Details), new { id = userId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveRole(int userId, int roleId)
+    {
+        var user = await repository.GetByIdAsync(userId);
+        if (user is null) return NotFound();
+
+        await repository.RemoveRoleAsync(userId, roleId);
+        await cache.RemoveAsync($"user-id:{userId}");
         return RedirectToAction(nameof(Details), new { id = userId });
     }
 }

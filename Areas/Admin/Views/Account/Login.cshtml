@@ -1,0 +1,41 @@
+@model AdminLoginViewModel
+@{
+    ViewData["Title"] = "Admin sign in";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Zurvan</title>
+    <link rel="stylesheet" href="~/css/admin.css" />
+</head>
+<body class="admin-login-page">
+<div class="admin-login-card">
+    <div class="admin-login-brand">Zurvan</div>
+    <p class="admin-login-subtitle">ESB Administration — sign in with your admin account</p>
+
+    <form asp-action="Login" method="post" class="admin-login-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <label asp-for="Username"></label>
+        <input asp-for="Username" class="form-control" autocomplete="username" autofocus />
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+
+        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+    </form>
+
+    <p class="admin-login-footer">
+        Customer portal?
+        <a href="/Zurvan/portal/account/login">Sign in here</a>
+    </p>
+</div>
+</body>
+</html>

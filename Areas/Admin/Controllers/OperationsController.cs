@@ -14,7 +14,7 @@ namespace Zurvan.Areas.Admin.Controllers;
 public class OperationsController(
     ServiceAdminRepository repository,
     RedisCacheService cache,
-    IOptions<AppSettings> options) : Controller
+    IOptions<AppSettings> options) : AdminControllerBase
 {
     private readonly AppSettings _settings = options.Value;
 

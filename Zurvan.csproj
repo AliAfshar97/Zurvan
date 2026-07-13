@@ -41,6 +41,13 @@
     <Folder Include="Interfaces\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Remove="tools/**" />
+    <Content Remove="tools/**" />
+    <None Remove="tools/**" />
+    <EmbeddedResource Remove="tools/**" />
+  </ItemGroup>
+
   <!-- Workaround: SDK 9.0.300 duplicate static web asset cache bug (dotnet/sdk#49180) -->
   <Target Name="RemoveCachedDuplicates" AfterTargets="ResolveProjectStaticWebAssets">
     <ItemGroup>
