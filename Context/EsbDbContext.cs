@@ -138,11 +138,11 @@ public class EsbDbContext(
 
             entity.HasKey(e => e.Id);
 
-            entity.HasIndex(e => new { e.UserId, e.Date });
+            //entity.HasIndex(e => new { e.UserId, e.Date });
 
-            entity.HasIndex(e => new { e.UserId, e.ServiceId, e.Date })
-                .IsUnique()
-                .HasFilter("[ServiceId] IS NOT NULL");
+            //entity.HasIndex(e => new { e.UserId, e.ServiceId, e.Date })
+            //    .IsUnique()
+            //    .HasFilter("serviceId IS NOT NULL");
 
         });
 

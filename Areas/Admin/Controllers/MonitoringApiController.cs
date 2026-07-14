@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Zurvan.Auth;
 using Zurvan.Service;
 
 namespace Zurvan.Areas.Admin.Controllers;
 
 [Area("Admin")]
+[Authorize(AuthenticationSchemes = AdminAuthConstants.Scheme, Policy = AdminAuthConstants.Policy)]
 [Route("Zurvan/admin/api/monitoring")]
 [ApiController]
 public class MonitoringApiController(AdminMonitoringService monitoring) : ControllerBase

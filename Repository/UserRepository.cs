@@ -25,8 +25,10 @@ namespace Zurvan.Repository
 
         public async Task<User?> GetUserByApiKey(string key)
         {
-            var user = await dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
-                .FirstOrDefaultAsync(x => x.ApiKeys.Any(x1 => x1.Key == key && x1.IsActive && x1.ExpiresAt > DateTime.Now));
+            var user = await dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions)
+                .ThenInclude(x => x.SubscriptionSchema)
+                .Include(x => x.UserRoles)
+                .FirstOrDefaultAsync(x => x.ApiKeys.Any(x1 => x1.Key == key && x1.IsActive && x1.ExpiresAt > DateTime.UtcNow));
 
             return user;
             //var apiKey = db.ApiKeys
@@ -37,7 +39,9 @@ namespace Zurvan.Repository
 
         public async Task<User?> GetUserById(int id)
         {
-            var user = await dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions).Include(x => x.UserRoles)
+            var user = await dbContext.Users.Include(x => x.ApiKeys).Include(x => x.UserSubscriptions)
+                .ThenInclude(x=>x.SubscriptionSchema)
+                .Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             return user;

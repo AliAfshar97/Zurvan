@@ -1,19 +1,36 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Zurvan.Cache;
+using Zurvan.Config;
 using Zurvan.Context;
 using Zurvan.Dto.Admin;
 
 namespace Zurvan.Service;
 
-public class AdminMonitoringService(EsbDbContext db)
+public class AdminMonitoringService(
+    EsbDbContext db,
+    ServiceCallStatsCache statsCache,
+    RedisCacheService redisCache,
+    IOptions<AppSettings> options)
 {
+    private readonly MonitoringCacheSetting _cacheSettings = options.Value.MonitoringCache ?? new MonitoringCacheSetting();
+
     public Task<OperationsCenterDto> GetOperationsCenterAsync(CancellationToken ct = default)
     {
-        return BuildOperationsCenterAsync(ct);
+        return redisCache.GetOrSetAsync(
+            "stats:dto:operations-center",
+            BuildOperationsCenterAsync,
+            TimeSpan.FromSeconds(_cacheSettings.OperationsCenterSeconds),
+            ct);
     }
 
     public Task<LiveStatsDto> GetLiveStatsAsync(CancellationToken ct = default)
     {
-        return BuildLiveStatsAsync(ct);
+        return redisCache.GetOrSetAsync(
+            "stats:dto:live",
+            BuildLiveStatsAsync,
+            TimeSpan.FromSeconds(_cacheSettings.LiveStatsSeconds),
+            ct);
     }
 
     public async Task<PagedResult<AdminServiceCallDto>> GetServiceCallsAsync(
@@ -76,9 +93,13 @@ public class AdminMonitoringService(EsbDbContext db)
         };
     }
 
-    public async Task<IReadOnlyList<ThreatAlertDto>> GetThreatsAsync(CancellationToken ct = default)
+    public Task<IReadOnlyList<ThreatAlertDto>> GetThreatsAsync(CancellationToken ct = default)
     {
-        return await DetectThreatsAsync(ct);
+        return redisCache.GetOrSetAsync(
+            "stats:dto:threats",
+            DetectThreatsAsync,
+            TimeSpan.FromSeconds(_cacheSettings.ThreatsSeconds),
+            ct);
     }
 
     public async Task<IReadOnlyList<ServiceHealthDto>> GetServiceHealthAsync(CancellationToken ct = default)
@@ -154,6 +175,27 @@ public class AdminMonitoringService(EsbDbContext db)
         var hourAgo = now.AddHours(-1);
         var today = now.Date;
 
+        if (statsCache.IsAvailable)
+        {
+            var last5 = await statsCache.GetGlobalStatsAsync(fiveMinAgo, now, ct);
+            var lastHour = await statsCache.GetGlobalStatsAsync(hourAgo, now, ct);
+            var todayStats = await statsCache.GetGlobalStatsAsync(today, now, ct);
+
+            return new LiveStatsDto
+            {
+                CallsLast5Min = last5.Total,
+                CallsLastHour = lastHour.Total,
+                CallsToday = todayStats.Total,
+                SuccessLastHour = lastHour.Success,
+                FailLastHour = lastHour.Fail,
+                UnauthorizedLastHour = lastHour.Unauthorized,
+                SuccessRateLastHour = lastHour.Total == 0 ? 100 : Math.Round(lastHour.Success * 100.0 / lastHour.Total, 1),
+                AvgLatencyLastHour = lastHour.AvgLatencyMs,
+                ActiveServices = await db.Services.AsNoTracking().CountAsync(x => x.IsActive, ct),
+                GeneratedAt = now
+            };
+        }
+
         var hourLogs = db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls().Where(x => x.OccurredAt >= hourAgo);
 
         var callsLastHour = await hourLogs.CountAsync(ct);
@@ -184,32 +226,69 @@ public class AdminMonitoringService(EsbDbContext db)
     private async Task<IReadOnlyList<ServiceHealthDto>> BuildServiceHealthAsync(CancellationToken ct)
     {
         var hourAgo = DateTime.UtcNow.AddHours(-1);
+        var now = DateTime.UtcNow;
 
         var registeredServices = await db.Services.AsNoTracking()
             .Select(s => new { s.Id, s.Name, s.Version, s.IsActive })
             .ToListAsync(ct);
 
-        var callStats = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
-            .Where(x => x.OccurredAt >= hourAgo && x.ServiceId != null)
-            .GroupBy(x => x.ServiceId)
-            .Select(g => new
-            {
-                ServiceId = g.Key!.Value,
-                Calls = g.Count(),
-                Fails = g.Count(x => x.Outcome == "Fail"),
-                AvgLatency = (int)g.Average(x => (double)x.ElapsedMs),
-                LastCall = g.Max(x => x.OccurredAt)
-            })
-            .ToListAsync(ct);
+        Dictionary<int, EntityCallStats> statsByService;
+        List<(string ServiceName, int Calls, int Fails, int AvgLatency, DateTime? LastCall)> orphanStats;
 
-        var statsByService = callStats.ToDictionary(x => x.ServiceId);
+        if (statsCache.IsAvailable)
+        {
+            statsByService = await statsCache.GetServiceStatsAsync(hourAgo, now, ct);
+            orphanStats = [];
+        }
+        else
+        {
+            var callStats = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+                .Where(x => x.OccurredAt >= hourAgo && x.ServiceId != null)
+                .GroupBy(x => x.ServiceId)
+                .Select(g => new
+                {
+                    ServiceId = g.Key!.Value,
+                    Calls = g.Count(),
+                    Fails = g.Count(x => x.Outcome == "Fail"),
+                    AvgLatency = (int)g.Average(x => (double)x.ElapsedMs),
+                    LastCall = g.Max(x => x.OccurredAt)
+                })
+                .ToListAsync(ct);
+
+            statsByService = callStats.ToDictionary(
+                x => x.ServiceId,
+                x => new EntityCallStats
+                {
+                    Total = x.Calls,
+                    Fail = x.Fails,
+                    LatencySumMs = x.AvgLatency * x.Calls,
+                    LastCallAt = x.LastCall
+                });
+
+            var orphanRows = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+                .Where(x => x.OccurredAt >= hourAgo && x.ServiceId == null && x.ServiceName != null)
+                .GroupBy(x => x.ServiceName)
+                .Select(g => new
+                {
+                    ServiceName = g.Key!,
+                    Calls = g.Count(),
+                    Fails = g.Count(x => x.Outcome == "Fail"),
+                    AvgLatency = (int)g.Average(x => (double)x.ElapsedMs),
+                    LastCall = g.Max(x => x.OccurredAt)
+                })
+                .ToListAsync(ct);
+
+            orphanStats = orphanRows
+                .Select(x => (x.ServiceName, x.Calls, x.Fails, x.AvgLatency, (DateTime?)x.LastCall))
+                .ToList();
+        }
 
         var results = registeredServices.Select(s =>
         {
             statsByService.TryGetValue(s.Id, out var stat);
-            var calls = stat?.Calls ?? 0;
-            var fails = stat?.Fails ?? 0;
-            var failRate = calls == 0 ? 0 : Math.Round(fails * 100.0 / calls, 1);
+            var calls = stat?.Total ?? 0;
+            var fails = stat?.Fail ?? 0;
+            var failRate = stat?.FailRate ?? 0;
 
             return new ServiceHealthDto
             {
@@ -220,24 +299,11 @@ public class AdminMonitoringService(EsbDbContext db)
                 CallsLastHour = calls,
                 FailLastHour = fails,
                 FailRate = failRate,
-                AvgLatencyMs = stat?.AvgLatency ?? 0,
-                LastCallAt = stat?.LastCall,
+                AvgLatencyMs = stat?.AvgLatencyMs ?? 0,
+                LastCallAt = stat?.LastCallAt,
                 Status = DetermineHealthStatus(s.IsActive, calls, failRate)
             };
         }).OrderByDescending(x => x.CallsLastHour).ToList();
-
-        var orphanStats = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
-            .Where(x => x.OccurredAt >= hourAgo && x.ServiceId == null && x.ServiceName != null)
-            .GroupBy(x => x.ServiceName)
-            .Select(g => new
-            {
-                ServiceName = g.Key!,
-                Calls = g.Count(),
-                Fails = g.Count(x => x.Outcome == "Fail"),
-                AvgLatency = (int)g.Average(x => (double)x.ElapsedMs),
-                LastCall = g.Max(x => x.OccurredAt)
-            })
-            .ToListAsync(ct);
 
         foreach (var orphan in orphanStats)
         {
@@ -262,6 +328,7 @@ public class AdminMonitoringService(EsbDbContext db)
     private async Task<IReadOnlyList<OperationTrafficDto>> BuildOperationTrafficAsync(CancellationToken ct)
     {
         var hourAgo = DateTime.UtcNow.AddHours(-1);
+        var now = DateTime.UtcNow;
 
         var registered = await (
             from op in db.Operations.AsNoTracking()
@@ -276,27 +343,43 @@ public class AdminMonitoringService(EsbDbContext db)
                 ServiceVersion = svc.Version
             }).ToListAsync(ct);
 
-        var callStats = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
-            .Where(x => x.OccurredAt >= hourAgo && x.OperationId != null)
-            .GroupBy(x => x.OperationId!.Value)
-            .Select(g => new
-            {
-                OperationId = g.Key,
-                Calls = g.Count(),
-                Fails = g.Count(x => x.Outcome == "Fail"),
-                AvgLatency = (int)g.Average(x => (double)x.ElapsedMs),
-                LastCall = g.Max(x => x.OccurredAt)
-            })
-            .ToListAsync(ct);
+        Dictionary<int, EntityCallStats> statsByOperation;
+        if (statsCache.IsAvailable)
+        {
+            statsByOperation = await statsCache.GetOperationStatsAsync(hourAgo, now, ct);
+        }
+        else
+        {
+            var callStats = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+                .Where(x => x.OccurredAt >= hourAgo && x.OperationId != null)
+                .GroupBy(x => x.OperationId!.Value)
+                .Select(g => new
+                {
+                    OperationId = g.Key,
+                    Calls = g.Count(),
+                    Fails = g.Count(x => x.Outcome == "Fail"),
+                    AvgLatency = (int)g.Average(x => (double)x.ElapsedMs),
+                    LastCall = g.Max(x => x.OccurredAt)
+                })
+                .ToListAsync(ct);
 
-        var statsByOperation = callStats.ToDictionary(x => x.OperationId);
+            statsByOperation = callStats.ToDictionary(
+                x => x.OperationId,
+                x => new EntityCallStats
+                {
+                    Total = x.Calls,
+                    Fail = x.Fails,
+                    LatencySumMs = x.AvgLatency * x.Calls,
+                    LastCallAt = x.LastCall
+                });
+        }
 
         var results = registered.Select(op =>
         {
             statsByOperation.TryGetValue(op.Id, out var stat);
-            var calls = stat?.Calls ?? 0;
-            var fails = stat?.Fails ?? 0;
-            var failRate = calls == 0 ? 0 : Math.Round(fails * 100.0 / calls, 1);
+            var calls = stat?.Total ?? 0;
+            var fails = stat?.Fail ?? 0;
+            var failRate = stat?.FailRate ?? 0;
 
             return new OperationTrafficDto
             {
@@ -308,8 +391,8 @@ public class AdminMonitoringService(EsbDbContext db)
                 CallsLastHour = calls,
                 FailLastHour = fails,
                 FailRate = failRate,
-                AvgLatencyMs = stat?.AvgLatency ?? 0,
-                LastCallAt = stat?.LastCall,
+                AvgLatencyMs = stat?.AvgLatencyMs ?? 0,
+                LastCallAt = stat?.LastCallAt,
                 Status = DetermineHealthStatus(true, calls, failRate)
             };
         }).ToList();
@@ -327,8 +410,10 @@ public class AdminMonitoringService(EsbDbContext db)
         var hourAgo = DateTime.UtcNow.AddHours(-1);
         var now = DateTime.UtcNow;
 
-        var unauthorized = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
-            .CountAsync(x => x.OccurredAt >= hourAgo && x.StatusCode == 401, ct);
+        var unauthorized = statsCache.IsAvailable
+            ? (await statsCache.GetGlobalStatsAsync(hourAgo, now, ct)).Unauthorized
+            : await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+                .CountAsync(x => x.OccurredAt >= hourAgo && x.StatusCode == 401, ct);
         if (unauthorized >= 10)
         {
             threats.Add(new ThreatAlertDto
@@ -342,18 +427,39 @@ public class AdminMonitoringService(EsbDbContext db)
             });
         }
 
-        var serviceFails = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
-            .Where(x => x.OccurredAt >= hourAgo && x.ServiceId != null)
-            .GroupBy(x => new { x.ServiceId, x.ServiceName })
-            .Select(g => new
-            {
-                g.Key.ServiceId,
-                g.Key.ServiceName,
-                Calls = g.Count(),
-                Fails = g.Count(x => x.Outcome == "Fail")
-            })
-            .Where(x => x.Calls >= 10 && x.Fails * 100.0 / x.Calls >= 20)
-            .ToListAsync(ct);
+        List<(int? ServiceId, string? ServiceName, int Calls, int Fails)> serviceFails;
+        if (statsCache.IsAvailable)
+        {
+            var serviceStats = await statsCache.GetServiceStatsAsync(hourAgo, now, ct);
+            var serviceNames = await db.Services.AsNoTracking()
+                .Where(s => serviceStats.Keys.Contains(s.Id))
+                .Select(s => new { s.Id, s.Name })
+                .ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+
+            serviceFails = serviceStats
+                .Where(x => x.Value.Total >= 10 && x.Value.FailRate >= 20)
+                .Select(x => ((int?)x.Key, serviceNames.GetValueOrDefault(x.Key), x.Value.Total, x.Value.Fail))
+                .ToList();
+        }
+        else
+        {
+            var rows = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+                .Where(x => x.OccurredAt >= hourAgo && x.ServiceId != null)
+                .GroupBy(x => new { x.ServiceId, x.ServiceName })
+                .Select(g => new
+                {
+                    g.Key.ServiceId,
+                    g.Key.ServiceName,
+                    Calls = g.Count(),
+                    Fails = g.Count(x => x.Outcome == "Fail")
+                })
+                .Where(x => x.Calls >= 10 && x.Fails * 100.0 / x.Calls >= 20)
+                .ToListAsync(ct);
+
+            serviceFails = rows
+                .Select(x => (x.ServiceId, x.ServiceName, x.Calls, x.Fails))
+                .ToList();
+        }
 
         foreach (var svc in serviceFails)
         {
@@ -442,6 +548,24 @@ public class AdminMonitoringService(EsbDbContext db)
     private async Task<IReadOnlyList<HourlyTrafficDto>> BuildHourlyTrafficAsync(CancellationToken ct)
     {
         var since = DateTime.UtcNow.AddHours(-24);
+        var now = DateTime.UtcNow;
+
+        if (statsCache.IsAvailable)
+        {
+            var hourly = await statsCache.GetHourlyTrafficAsync(since, now, ct);
+            if (hourly.Count > 0)
+            {
+                return hourly
+                    .Select(x => new HourlyTrafficDto
+                    {
+                        Hour = x.Hour,
+                        Total = x.Total,
+                        Success = x.Success,
+                        Fail = x.Fail
+                    })
+                    .ToList();
+            }
+        }
 
         var logs = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
             .Where(x => x.OccurredAt >= since)

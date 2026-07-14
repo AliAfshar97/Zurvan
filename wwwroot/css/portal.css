@@ -127,6 +127,24 @@
     margin-bottom: 1rem;
 }
 
+.login-footer {
+    margin-top: 1.25rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.login-footer a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.portal-landing-card .btn-block {
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
+}
+
 @media (max-width: 900px) {
     .portal-shell { grid-template-columns: 1fr; }
     .portal-sidebar { height: auto; position: static; }

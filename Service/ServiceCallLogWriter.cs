@@ -3,10 +3,14 @@ using Zurvan.Entities;
 
 namespace Zurvan.Service;
 
-public class ServiceCallLogWriter(IServiceScopeFactory scopeFactory, ILogger<ServiceCallLogWriter> logger)
+public class ServiceCallLogWriter(
+    IServiceScopeFactory scopeFactory,
+    ServiceCallStatsCache statsCache,
+    ILogger<ServiceCallLogWriter> logger)
 {
     public void TryWrite(ServiceCallLog entry)
     {
+        statsCache.RecordCall(entry);
         _ = WriteAsync(entry);
     }
 

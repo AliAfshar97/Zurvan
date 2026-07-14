@@ -7,7 +7,7 @@ using Zurvan.ViewModels.Admin;
 namespace Zurvan.Areas.Admin.Controllers;
 
 [Area("Admin")]
-public class HomeController(EsbDbContext db, AdminMonitoringService monitoring) : Controller
+public class HomeController(EsbDbContext db, AdminMonitoringService monitoring) : AdminControllerBase
 {
     public async Task<IActionResult> Index()
     {

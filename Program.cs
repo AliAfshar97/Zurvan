@@ -1,16 +1,20 @@
-﻿using System.Net;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
-using Microsoft.AspNetCore.Authentication.Cookies;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Writers;
-
 using Serilog;
+using StackExchange.Redis;
+using System.Net;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Zurvan.Audit;
+using Zurvan.Auth;
 using Zurvan.Cache;
 using Zurvan.Config;
 using Zurvan.Context;
@@ -20,10 +24,12 @@ using Zurvan.Hosting;
 using Zurvan.Middleware;
 using Zurvan.Repository;
 using Zurvan.Repository.Admin;
+using Zurvan.Security;
 using Zurvan.Security.PasswordHashing;
 using Zurvan.Service;
 using Zurvan.Swagger;
 
+// TODO: Test core and UI functionality across different types of REST services
 namespace Zurvan;
 
 public class Program
@@ -33,16 +39,63 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         ConfigureServices(builder);
-
+        ConfigureCors(builder);
         ConfigureLogger(builder);
 
         var app = builder.Build();
+
+        VerifyDatabaseConnectivity(app);
+        AdminRoleInitializer.InitializeAsync(app.Services, app.Environment).GetAwaiter().GetResult();
 
         ConfigureBaseAddress(app);
         ConfigureHealthCheck(app);
         ConfigurePipelines(app);
 
         app.Run();
+    }
+
+    private static void ConfigureCors(WebApplicationBuilder builder)
+    {
+        var corsSettings = builder.Configuration.GetSection("Cors").Get<Cors>();
+
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("GatewayCors", policy =>
+            {
+                policy
+                    .WithOrigins(corsSettings.AllowedOrigins.ToArray())
+                    .WithMethods(corsSettings.AllowedMethods.ToArray())
+                    .WithHeaders(corsSettings.AllowedHeaders.ToArray());
+
+                if (corsSettings.AllowCredentials)
+                {
+                    policy.AllowCredentials();
+                }
+            });
+        });
+    }
+
+    private static void VerifyDatabaseConnectivity(WebApplication app)
+    {
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<EsbDbContext>();
+            if (!db.Database.CanConnect())
+            {
+                throw new InvalidOperationException("Database.CanConnect() returned false.");
+            }
+
+            Log.Information("PostgreSQL connection verified.");
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex,
+                "Cannot connect to PostgreSQL. Check ConnectionStrings:Default in appsettings.json " +
+                "(Host, Port, username, password). Ensure the server is running and reachable from this machine, " +
+                "then run: dotnet ef database update");
+            throw;
+        }
     }
 
     private static void ConfigureLogger(WebApplicationBuilder builder)
@@ -99,17 +152,20 @@ public class Program
             timestamp = DateTime.UtcNow
         }));
     }
+
     private static void ConfigureHealthCheck(WebApplication app)
     {
         var gateway = app.Configuration.GetSection("Gateway").Get<Gateway>();
 
         app.Map("/health/live", () => Results.Ok("Alive"));
 
-        app.Map("/health/ready", async (EsbDbContext db) =>
+        app.Map("/health/ready", async (EsbDbContext db, IConnectionMultiplexer redis) =>
         {
             var canConnect = await db.Database.CanConnectAsync();
+            var redisReady = redis.IsConnected;
 
-            return canConnect
+
+            return canConnect & redisReady
                 ? Results.Ok(new { status = "Ready" })
                 : Results.StatusCode(503);
         });
@@ -138,14 +194,38 @@ public class Program
             options.InstanceName = redis.InstanceName;
         });
         services.AddSingleton<RedisCacheService>();
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        {
+            var redis = config.GetSection("Redis").Get<Config.Redis>()
+                ?? throw new InvalidOperationException("Redis configuration is missing.");
+            return ConnectionMultiplexer.Connect(redis.Configuration);
+        });
+        services.AddSingleton<ServiceCallStatsCache>();
         services.AddTransient<LoggingHandler>();
+        services.AddMemoryCache();
+        services.AddScoped<AdminAuthService>();
 
         services.AddHttpContextAccessor();
         services.AddScoped<IAuditUserContext, AuditUserContext>();
 
-        // DbContext
+        // Sql Server DbContext
+        //services.AddDbContext<EsbDbContext>(options =>
+        //    options.UseSqlServer(config.GetConnectionString("Default")));
+
         services.AddDbContext<EsbDbContext>(options =>
-            options.UseSqlServer(config.GetConnectionString("Default")));
+        {
+            var connectionString = config.GetConnectionString("Default")
+                ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
+
+            options.UseNpgsql(connectionString, npgsql =>
+            {
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(5),
+                    errorCodesToAdd: null);
+                npgsql.CommandTimeout(60);
+            });
+        });
 
         // Polly HttpClient
         services.AddHttpClient("esb")
@@ -156,10 +236,36 @@ public class Program
                 client.DefaultRequestVersion = HttpVersion.Version11;
                 client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-            {
-                SslProtocols = System.Security.Authentication.SslProtocols.Tls13
-            });
+                .ConfigurePrimaryHttpMessageHandler(sp =>
+                {
+                    var options = sp.GetRequiredService<IOptions<AppSettings>>().Value;
+                    var env = sp.GetRequiredService<IWebHostEnvironment>();
+
+                    var handler = new HttpClientHandler();
+
+                    var tls = options.Gateway.TLS;
+
+                    if (tls != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(tls.Protocols))
+                        {
+                            var protocols = tls.Protocols
+                                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                                .Select(p => Enum.Parse<SslProtocols>(p.Trim(), true))
+                                .Aggregate((current, next) => current | next);
+
+                            handler.SslProtocols = protocols;
+                        }
+
+                        if (env.IsDevelopment() || tls.SkipCertificateValidation)
+                        {
+                            handler.ServerCertificateCustomValidationCallback =
+                                HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
+                        }
+                    }
+
+                    return handler;
+                });
 
         services.AddSingleton<ServiceCallLogWriter>();
         services.AddScoped<PortalUsageService>();
@@ -180,13 +286,14 @@ public class Program
         services.AddScoped<SecurityAdminRepository>();
         services.AddScoped<SubscriptionAdminRepository>();
         services.AddScoped<SwaggerBuilder>();
-        services.AddScoped<IPasswordHasher,Argon2PasswordHasher>();
+        services.AddScoped<IPasswordHasher, Argon2PasswordHasher>();
+        services.AddScoped<IMD5Hasher, MD5Hasher>();
 
         // Options
         services.AddOptions<AppSettings>()
-            .Bind(config)
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+                .Bind(config)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
 
         // API Behavior
         services.Configure<ApiBehaviorOptions>(options =>
@@ -209,48 +316,78 @@ public class Program
         var certPath = Path.Combine(Environment.CurrentDirectory, security.Jwt.SigningKey.Path);
         var cert = new X509Certificate2(certPath, security?.Jwt.SigningKey.Password);
 
-        builder.Services.AddAuthentication(options =>
-            {
-                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-            })
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
+            var adminAuth = builder.Configuration.GetSection("AdminAuth").Get<AdminAuthSettings>() ?? new AdminAuthSettings();
+
+            builder.Services.AddAuthentication(options =>
                 {
-                    ValidateIssuer = true,
-                    ValidIssuer = security?.Jwt.Issuer,
+                    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                })
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = security?.Jwt.Issuer,
 
                     ValidateAudience = true,
                     ValidAudience = security?.Jwt.Audience,
 
                     ValidateLifetime = true,
 
-                    ValidateIssuerSigningKey = false,
+                    ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new X509SecurityKey(cert),
 
                     RequireSignedTokens = true
                 };
 
-                options.Events = new JwtBearerEvents
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnAuthenticationFailed = ctx => Task.CompletedTask,
+                        OnTokenValidated = ctx => Task.CompletedTask
+                    };
+                })
+                .AddCookie(PortalAuthConstants.Scheme, options =>
                 {
-                    OnAuthenticationFailed = ctx => Task.CompletedTask,
-                    OnTokenValidated = ctx => Task.CompletedTask
-                };
-            })
-            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
-            {
-                options.LoginPath = "/Zurvan/portal/account/login";
-                options.AccessDeniedPath = "/Zurvan/portal/account/login";
-                options.ExpireTimeSpan = TimeSpan.FromHours(8);
-                options.SlidingExpiration = true;
-            });
-    }
+                    options.Cookie.Name = PortalAuthConstants.CookieName;
+                    options.LoginPath = "/Zurvan/portal/account/login";
+                    options.AccessDeniedPath = "/Zurvan/portal/account/login";
+                    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                    options.SlidingExpiration = true;
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                })
+                .AddCookie(AdminAuthConstants.Scheme, options =>
+                {
+                    options.Cookie.Name = AdminAuthConstants.CookieName;
+                    options.LoginPath = "/Zurvan/admin/account/login";
+                    options.AccessDeniedPath = "/Zurvan/admin/account/login";
+                    options.ExpireTimeSpan = TimeSpan.FromHours(adminAuth.SessionHours);
+                    options.SlidingExpiration = true;
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Strict;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                });
+        }
 
-    private static void ConfigureAuth(IServiceCollection services, IConfiguration config)
-    {
-        // Placeholder for future policies / authorization
-    }
+        private static void ConfigureAuth(IServiceCollection services, IConfiguration config)
+        {
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy(AdminAuthConstants.Policy, policy =>
+                {
+                    policy.AddAuthenticationSchemes(AdminAuthConstants.Scheme);
+                    policy.RequireRole(AdminAuthConstants.AdminRole, AdminAuthConstants.SuperAdminRole);
+                });
+
+                options.AddPolicy(AdminAuthConstants.SuperAdminPolicy, policy =>
+                {
+                    policy.AddAuthenticationSchemes(AdminAuthConstants.Scheme);
+                    policy.RequireRole(AdminAuthConstants.SuperAdminRole);
+                });
+            });
+        }
 
     private static void ConfigureKestrel(WebApplicationBuilder builder)
     {
@@ -305,6 +442,10 @@ public class Program
         // =========================
         app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/Zurvan"), zurvan =>
         {
+            // TODO: Please review and validate the CORS policy configuration for the frontend (UI).
+            // TODO: Ensure it correctly handles allowed origins, headers, and credentials if required.
+            // TODO: The token endpoint (/zurvan/auth/token) is currently under the Admin UI pipeline.
+            zurvan.UseCors("GatewayCors");
             zurvan.UseMiddleware<AdminAuditMiddleware>();
             zurvan.UseRouting();
             zurvan.UseAuthentication();
@@ -315,7 +456,7 @@ public class Program
                 endpoints.MapAreaControllerRoute(
                     name: "portal",
                     areaName: "Portal",
-                    pattern: "Zurvan/portal/{controller=Dashboard}/{action=Index}/{id?}");
+                    pattern: "Zurvan/portal/{controller=Home}/{action=Index}/{id?}");
                 endpoints.MapAreaControllerRoute(
                     name: "admin",
                     areaName: "Admin",
@@ -334,6 +475,7 @@ public class Program
                 !ctx.Request.Path.StartsWithSegments("/health"),
             esbApp =>
             {
+                esbApp.UseCors("GatewayCors");
                 esbApp.UseAuthentication();
                 esbApp.UseAuthorization();
                 esbApp.UseMiddleware<GlobalExceptionMiddleware>();
@@ -343,9 +485,9 @@ public class Program
                 esbApp.UseMiddleware<AuthMiddleware>();
                 esbApp.UseMiddleware<ServiceContextMiddleware>();
                 esbApp.UseMiddleware<SubscriptionMiddleware>();
+                esbApp.UseMiddleware<SubscriptionRateLimitMiddleware>();
                 esbApp.UseMiddleware<CredentialEnrichmentMiddleware>();
                 esbApp.UseMiddleware<DynamicProxyMiddleware>();
-
             });
     }
 }

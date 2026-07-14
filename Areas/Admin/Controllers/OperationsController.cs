@@ -14,7 +14,7 @@ namespace Zurvan.Areas.Admin.Controllers;
 public class OperationsController(
     ServiceAdminRepository repository,
     RedisCacheService cache,
-    IOptions<AppSettings> options) : Controller
+    IOptions<AppSettings> options) : AdminControllerBase
 {
     private readonly AppSettings _settings = options.Value;
 
@@ -35,7 +35,7 @@ public class OperationsController(
             Path = op.Path,
             Summary = op.Summary,
             Priority = op.Priority,
-            TimeOut = op.TimeOut,
+            TimeOut = op.Timeout,
             GatewayUrl = BuildGatewayCallUrl(baseUrl, op.Service?.Name ?? "", op.Service?.Version ?? "", op.Path)
         }).ToList();
 
@@ -271,7 +271,7 @@ public class OperationsController(
         Summary = operation.Summary,
         Description = operation.Description,
         Priority = operation.Priority,
-        TimeOut = operation.TimeOut,
+        TimeOut = operation.Timeout,
         RequestBody = operation.RequestBody,
         RequestType = operation.RequestType,
         ResponseBody = operation.ResponseBody
@@ -287,7 +287,7 @@ public class OperationsController(
         operation.Summary = model.Summary;
         operation.Description = operation.Description;
         operation.Priority = model.Priority;
-        operation.TimeOut = model.TimeOut;
+        operation.Timeout = model.TimeOut;
         operation.RequestBody = model.RequestBody;
         operation.RequestType = model.RequestType;
         operation.ResponseBody = model.ResponseBody;

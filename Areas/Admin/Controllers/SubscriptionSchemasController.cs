@@ -6,7 +6,7 @@ using Zurvan.ViewModels.Admin;
 namespace Zurvan.Areas.Admin.Controllers;
 
 [Area("Admin")]
-public class SubscriptionSchemasController(SubscriptionAdminRepository repository) : Controller
+public class SubscriptionSchemasController(SubscriptionAdminRepository repository) : AdminControllerBase
 {
     public async Task<IActionResult> Index()
     {

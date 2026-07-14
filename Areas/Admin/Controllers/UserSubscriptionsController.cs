@@ -10,7 +10,7 @@ namespace Zurvan.Areas.Admin.Controllers;
 public class UserSubscriptionsController(
     SubscriptionAdminRepository subscriptionRepository,
     UserAdminRepository userRepository,
-    ServiceAdminRepository serviceRepository) : Controller
+    ServiceAdminRepository serviceRepository) : AdminControllerBase
 {
     public async Task<IActionResult> Index()
     {

@@ -17,8 +17,8 @@ namespace Zurvan.Middleware
 
                 if (service is { RequiresSubscription: true })
                 {
-                    var userSubscription = user.UserSubscriptions.FirstOrDefault(x =>
-                        x.ServiceId == service.Id && x.Active && x.Confirmed && x.ExpireDate > DateTime.Now);
+                    var userSubscription = user.UserSubscriptions.Where(x =>
+                        x.ServiceId == service.Id && x.Active && x.Confirmed && x.ExpireDate > DateTime.Now).ToList();
 
                     if (userSubscription is null)
                     {
@@ -33,9 +33,10 @@ namespace Zurvan.Middleware
 
                         return;
                     }
+                    context.Items["UserSubscriptions"] = userSubscription;
                 }
-
                 context.Items["TargetUrl"] = service.TargetUrl;
+                
 
                 await next(context);
             }

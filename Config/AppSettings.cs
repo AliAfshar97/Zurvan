@@ -6,9 +6,19 @@
         public Logging Logging { get; set; }
         public Gateway Gateway { get; set; }
         public Security Security { get; set; }
-        public CacheSetting CacheSetting { get; set; }
-        public Redis Redis { get; set; }
-    }
+    public CacheSetting CacheSetting { get; set; }
+    public MonitoringCacheSetting MonitoringCache { get; set; }
+    public AdminAuthSettings AdminAuth { get; set; }
+    public Redis Redis { get; set; }
+}
+
+public class MonitoringCacheSetting
+{
+    public int LiveStatsSeconds { get; set; } = 15;
+    public int OperationsCenterSeconds { get; set; } = 15;
+    public int ThreatsSeconds { get; set; } = 30;
+    public int PortalUsageSeconds { get; set; } = 30;
+}
 
     public class ConnectionStrings
     {
@@ -29,11 +39,20 @@
     public class Gateway
     {
         public string NodeName { get; set; }
+        public bool EnableResponseTransformation { get; set; }
         public Listener Listener { get; set; }
+        public TLS TLS { get; set; }
         public HeaderPolicy Headers { get; set; }
         public Tracing Tracing { get; set; }
         public int Timeout { get; set; }
         public List<Route> Routes { get; set; }
+    }
+
+    public class TLS
+    {
+        public bool SkipCertificateValidation { get; set; }
+        public string Protocols { get; set; }
+
     }
 
     public class Listener
@@ -120,5 +139,13 @@
         public int DegreeOfParallelism { get; set; }
         public int SaltSize { get; set; }
         public int HashSize { get; set; }
+    }
+
+    public class Cors
+    {
+        public List<string> AllowedOrigins { get; set; }
+        public List<string> AllowedMethods { get; set; }
+        public List<string> AllowedHeaders { get; set; }
+        public bool AllowCredentials { get; set; }
     }
 }
