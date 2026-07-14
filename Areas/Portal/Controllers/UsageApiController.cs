@@ -1,14 +1,14 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Zurvan.Auth;
 using Zurvan.Service;
 
 namespace Zurvan.Areas.Portal.Controllers;
 
 [Area("Portal")]
 [Route("Zurvan/portal/api/usage")]
-[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
+[Authorize(AuthenticationSchemes = PortalAuthConstants.Scheme)]
 [ApiController]
 public class UsageApiController(PortalUsageService usageService) : ControllerBase
 {

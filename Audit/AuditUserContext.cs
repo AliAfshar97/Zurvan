@@ -1,3 +1,4 @@
+using Zurvan.Auth;
 using Zurvan.Entities;
 
 namespace Zurvan.Audit;
@@ -48,7 +49,9 @@ public sealed class AuditUserContext(IHttpContextAccessor httpContextAccessor) :
                 c.Type == "sub")?.Value;
 
             var resolvedAccessBy = accessBy?.ToString()
-                ?? (context.User.Identity.AuthenticationType == "Admin" ? "Admin" : "Bearer");
+                ?? (context.User.Identity.AuthenticationType == AdminAuthConstants.Scheme ? "Admin"
+                    : context.User.Identity.AuthenticationType == PortalAuthConstants.Scheme ? "Portal"
+                    : "Bearer");
 
             return new AuditUserInfo
             {

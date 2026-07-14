@@ -347,8 +347,9 @@ public class Program
                         OnTokenValidated = ctx => Task.CompletedTask
                     };
                 })
-                .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+                .AddCookie(PortalAuthConstants.Scheme, options =>
                 {
+                    options.Cookie.Name = PortalAuthConstants.CookieName;
                     options.LoginPath = "/Zurvan/portal/account/login";
                     options.AccessDeniedPath = "/Zurvan/portal/account/login";
                     options.ExpireTimeSpan = TimeSpan.FromHours(8);
@@ -449,7 +450,7 @@ public class Program
                 endpoints.MapAreaControllerRoute(
                     name: "portal",
                     areaName: "Portal",
-                    pattern: "Zurvan/portal/{controller=Dashboard}/{action=Index}/{id?}");
+                    pattern: "Zurvan/portal/{controller=Home}/{action=Index}/{id?}");
                 endpoints.MapAreaControllerRoute(
                     name: "admin",
                     areaName: "Admin",

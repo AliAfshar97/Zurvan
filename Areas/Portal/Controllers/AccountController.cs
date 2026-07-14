@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Zurvan.Auth;
 using Zurvan.Repository;
 using Zurvan.Security.PasswordHashing;
 using Zurvan.ViewModels.Portal;
@@ -16,8 +16,12 @@ public class AccountController(
 {
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public async Task<IActionResult> Login(string? returnUrl = null)
     {
+        var auth = await HttpContext.AuthenticateAsync(PortalAuthConstants.Scheme);
+        if (auth.Succeeded)
+            return RedirectToLocal(returnUrl);
+
         ViewData["ReturnUrl"] = returnUrl;
         return View(new PortalLoginViewModel());
     }
@@ -44,11 +48,11 @@ public class AccountController(
             new("display_name", user.Name ?? user.FullName ?? user.UserName)
         };
 
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var identity = new ClaimsIdentity(claims, PortalAuthConstants.Scheme);
         var principal = new ClaimsPrincipal(identity);
 
         await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
+            PortalAuthConstants.Scheme,
             principal,
             new AuthenticationProperties
             {
@@ -56,18 +60,23 @@ public class AccountController(
                 ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
             });
 
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            return Redirect(returnUrl);
-
-        return RedirectToAction("Index", "Dashboard", new { area = "Portal" });
+        return RedirectToLocal(returnUrl);
     }
 
-    [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
+    [Authorize(AuthenticationSchemes = PortalAuthConstants.Scheme)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignOutAsync(PortalAuthConstants.Scheme);
         return RedirectToAction(nameof(Login));
+    }
+
+    private IActionResult RedirectToLocal(string? returnUrl)
+    {
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
+
+        return RedirectToAction("Index", "Dashboard", new { area = "Portal" });
     }
 }
