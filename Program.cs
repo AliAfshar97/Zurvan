@@ -378,7 +378,13 @@ public class Program
                 options.AddPolicy(AdminAuthConstants.Policy, policy =>
                 {
                     policy.AddAuthenticationSchemes(AdminAuthConstants.Scheme);
-                    policy.RequireRole(AdminAuthConstants.AdminRole);
+                    policy.RequireRole(AdminAuthConstants.AdminRole, AdminAuthConstants.SuperAdminRole);
+                });
+
+                options.AddPolicy(AdminAuthConstants.SuperAdminPolicy, policy =>
+                {
+                    policy.AddAuthenticationSchemes(AdminAuthConstants.Scheme);
+                    policy.RequireRole(AdminAuthConstants.SuperAdminRole);
                 });
             });
         }

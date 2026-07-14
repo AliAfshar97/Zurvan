@@ -62,6 +62,30 @@ public class UserAdminRepository(EsbDbContext db)
     public Task<List<Role>> GetAllRolesAsync() =>
         db.Roles.AsNoTracking().OrderBy(r => r.Name).ToListAsync();
 
+    public Task<Role?> GetRoleByNameAsync(string roleName) =>
+        db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Name == roleName);
+
+    public Task<Role?> GetRoleByIdAsync(int id) =>
+        db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
+
+    public Task<List<User>> GetUsersWithRoleAsync(string roleName) =>
+        db.Users
+            .AsNoTracking()
+            .Include(u => u.UserRoles)
+            .ThenInclude(ur => ur.Role)
+            .Where(u => u.UserRoles.Any(ur => ur.Role.Name == roleName))
+            .OrderBy(u => u.UserName)
+            .ToListAsync();
+
+    public Task<List<User>> GetActiveUsersWithoutRoleAsync(string roleName) =>
+        db.Users
+            .AsNoTracking()
+            .Include(u => u.UserRoles)
+            .ThenInclude(ur => ur.Role)
+            .Where(u => u.IsActive && !u.UserRoles.Any(ur => ur.Role.Name == roleName))
+            .OrderBy(u => u.UserName)
+            .ToListAsync();
+
     public async Task AssignRoleAsync(int userId, int roleId)
     {
         if (await db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == roleId))

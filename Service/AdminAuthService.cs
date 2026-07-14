@@ -29,7 +29,7 @@ public class AdminAuthService(
             return AdminLoginResult.LockedOut(_settings.LockoutMinutes);
 
         var user = await users.GetByUsernameForAuthAsync(normalizedUsername);
-        if (user is null || !user.IsActive || !IsAdmin(user))
+        if (user is null || !user.IsActive || !CanAccessAdminPanel(user))
         {
             RegisterFailedAttempt(normalizedUsername);
             return AdminLoginResult.InvalidCredentials();
@@ -71,9 +71,10 @@ public class AdminAuthService(
     public Task SignOutAsync(HttpContext httpContext) =>
         httpContext.SignOutAsync(AdminAuthConstants.Scheme);
 
-    private static bool IsAdmin(User user) =>
+    private static bool CanAccessAdminPanel(User user) =>
         user.UserRoles.Any(ur =>
-            ur.Role.Name.Equals(AdminAuthConstants.AdminRole, StringComparison.OrdinalIgnoreCase));
+            ur.Role.Name.Equals(AdminAuthConstants.AdminRole, StringComparison.OrdinalIgnoreCase) ||
+            ur.Role.Name.Equals(AdminAuthConstants.SuperAdminRole, StringComparison.OrdinalIgnoreCase));
 
     private bool IsLockedOut(string username)
     {

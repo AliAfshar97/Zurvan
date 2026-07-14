@@ -11,8 +11,9 @@ var config = new ConfigurationBuilder()
     .AddJsonFile("appsettings.Development.json", optional: true)
     .Build();
 
-var username = args.Length > 0 ? args[0] : "zurvanadmin";
+var username = args.Length > 0 ? args[0] : "superadmin";
 var password = args.Length > 1 ? args[1] : GeneratePassword();
+var roleName = args.Length > 2 ? args[2] : "SuperAdmin";
 var connectionString = config.GetConnectionString("Default")
     ?? throw new InvalidOperationException("ConnectionStrings:Default is missing.");
 
@@ -28,21 +29,22 @@ var passwordHash = HashPassword(password, memorySize, iterations, parallelism, s
 await using var connection = new NpgsqlConnection(connectionString);
 await connection.OpenAsync();
 
-var adminRoleId = await EnsureAdminRoleAsync(connection);
+var roleId = await EnsureRoleAsync(connection, roleName);
 var (userId, created) = await UpsertUserAsync(connection, username, passwordHash);
-await EnsureUserRoleAsync(connection, userId, adminRoleId);
+await EnsureUserRoleAsync(connection, userId, roleId);
 
 Console.WriteLine(created ? "CREATED" : "UPDATED");
 Console.WriteLine($"USERNAME={username}");
 Console.WriteLine($"PASSWORD={password}");
+Console.WriteLine($"ROLE={roleName}");
 Console.WriteLine("LOGIN_URL=/Zurvan/admin/account/login");
 
-static async Task<int> EnsureAdminRoleAsync(NpgsqlConnection connection)
+static async Task<int> EnsureRoleAsync(NpgsqlConnection connection, string roleName)
 {
     await using var select = new NpgsqlCommand(
         "SELECT \"Id\" FROM \"Roles\" WHERE \"Name\" = @name LIMIT 1",
         connection);
-    select.Parameters.AddWithValue("name", "Admin");
+    select.Parameters.AddWithValue("name", roleName);
     var existing = await select.ExecuteScalarAsync();
     if (existing is int roleId)
         return roleId;
@@ -50,8 +52,8 @@ static async Task<int> EnsureAdminRoleAsync(NpgsqlConnection connection)
     await using var insert = new NpgsqlCommand(
         "INSERT INTO \"Roles\" (\"Name\") VALUES (@name) RETURNING \"Id\"",
         connection);
-    insert.Parameters.AddWithValue("name", "Admin");
-    return (int)(await insert.ExecuteScalarAsync() ?? throw new InvalidOperationException("Failed to create Admin role."));
+    insert.Parameters.AddWithValue("name", roleName);
+    return (int)(await insert.ExecuteScalarAsync() ?? throw new InvalidOperationException($"Failed to create {roleName} role."));
 }
 
 static async Task<(int UserId, bool Created)> UpsertUserAsync(

@@ -1,0 +1,89 @@
+@model IList<User>
+@using Zurvan.Auth
+@using Zurvan.Entities
+@{
+    ViewData["Title"] = "Admin Users";
+    var adminRoleId = ViewBag.AdminRoleId as int?;
+    var candidates = ViewBag.Candidates as IList<User> ?? Array.Empty<User>();
+}
+
+<div class="page-header">
+    <h1 class="page-title">Admin Users</h1>
+    <a class="btn btn-primary" asp-action="Create">Create Admin</a>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="card alert-warning">@error</div>
+}
+
+<div class="card">
+    <h3>Current admins</h3>
+    <p class="text-muted">These users can sign in to the ESB administration area.</p>
+    @if (Model.Any())
+    {
+        <table class="table">
+            <thead>
+            <tr><th>Username</th><th>Full Name</th><th>Status</th><th>Roles</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var user in Model)
+            {
+                var isSuperAdmin = user.UserRoles?.Any(ur =>
+                    ur.Role.Name.Equals(AdminAuthConstants.SuperAdminRole, StringComparison.OrdinalIgnoreCase)) == true;
+
+                <tr>
+                    <td><strong>@user.UserName</strong></td>
+                    <td>@(user.FullName ?? user.Name ?? "-")</td>
+                    <td>
+                        @if (user.IsActive) { <span class="badge badge-success">Active</span> }
+                        else { <span class="badge badge-muted">Inactive</span> }
+                    </td>
+                    <td>
+                        @foreach (var role in user.UserRoles?.Select(ur => ur.Role.Name).Distinct() ?? [])
+                        {
+                            <span class="badge">@role</span>
+                        }
+                    </td>
+                    <td>
+                        @if (!isSuperAdmin && adminRoleId is not null)
+                        {
+                            <form asp-action="RevokeAdmin" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@user.Id" />
+                                <button type="submit" class="btn btn-sm btn-danger">Remove admin access</button>
+                            </form>
+                        }
+                        else if (isSuperAdmin)
+                        {
+                            <span class="text-muted">SuperAdmin</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted">No admin users yet.</p>
+    }
+</div>
+
+@if (candidates.Count > 0)
+{
+    <div class="card">
+        <h3>Grant admin access</h3>
+        <p class="text-muted">Promote an existing active user to admin.</p>
+        <form asp-action="GrantAdmin" method="post" class="actions">
+            @Html.AntiForgeryToken()
+            <select name="userId" class="form-control" style="max-width: 280px;">
+                @foreach (var user in candidates)
+                {
+                    <option value="@user.Id">@user.UserName (@(user.FullName ?? user.Name ?? "no name"))</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Grant admin access</button>
+        </form>
+    </div>
+}

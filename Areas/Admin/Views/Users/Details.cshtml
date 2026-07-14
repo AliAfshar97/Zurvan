@@ -1,7 +1,15 @@
 @model User
+@using Zurvan.Auth
 @using Zurvan.Entities
 @{
     ViewData["Title"] = Model.UserName;
+    var manageableRoles = Model.UserRoles?
+        .Where(ur => !AdminAuthConstants.IsPrivilegedRole(ur.Role.Name))
+        .ToList() ?? [];
+    var assignedRoleIds = Model.UserRoles?.Select(ur => ur.RoleId).ToHashSet() ?? [];
+    var availableRoles = (ViewBag.AllRoles as IEnumerable<Role> ?? [])
+        .Where(r => !assignedRoleIds.Contains(r.Id) && !AdminAuthConstants.IsPrivilegedRole(r.Name))
+        .ToList();
 }
 
 <div class="page-header">
@@ -25,12 +33,21 @@
     <div class="page-header" style="margin-bottom: 0.5rem;">
         <h3>Roles</h3>
     </div>
-    @if (Model.UserRoles?.Any() == true)
+    @if (Model.UserRoles?.Any(ur => AdminAuthConstants.IsPrivilegedRole(ur.Role.Name)) == true)
+    {
+        <p class="text-muted">Admin and SuperAdmin roles are managed under <strong>Admin Users</strong> (SuperAdmin only).</p>
+        @foreach (var userRole in Model.UserRoles.Where(ur => AdminAuthConstants.IsPrivilegedRole(ur.Role.Name)))
+        {
+            <span class="badge">@userRole.Role.Name</span>
+        }
+    }
+
+    @if (manageableRoles.Count > 0)
     {
         <table class="table">
             <thead><tr><th>Role</th><th></th></tr></thead>
             <tbody>
-            @foreach (var userRole in Model.UserRoles)
+            @foreach (var userRole in manageableRoles)
             {
                 <tr>
                     <td><span class="badge">@userRole.Role.Name</span></td>
@@ -46,15 +63,11 @@
             </tbody>
         </table>
     }
-    else
+    else if (Model.UserRoles?.Any(ur => AdminAuthConstants.IsPrivilegedRole(ur.Role.Name)) != true)
     {
         <p class="text-muted">No roles assigned.</p>
     }
 
-    @{
-        var assignedRoleIds = Model.UserRoles?.Select(ur => ur.RoleId).ToHashSet() ?? [];
-        var availableRoles = (ViewBag.AllRoles as IEnumerable<Role> ?? []).Where(r => !assignedRoleIds.Contains(r.Id)).ToList();
-    }
     @if (availableRoles.Count > 0)
     {
         <form asp-action="AssignRole" method="post" class="actions" style="margin-top: 0.75rem;">

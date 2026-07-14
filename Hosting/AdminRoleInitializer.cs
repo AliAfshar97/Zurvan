@@ -17,22 +17,19 @@ public static class AdminRoleInitializer
         var db = provider.GetRequiredService<EsbDbContext>();
         var config = provider.GetRequiredService<IConfiguration>();
 
-        var adminRole = await db.Roles.FirstOrDefaultAsync(r => r.Name == AdminAuthConstants.AdminRole);
-        if (adminRole is null)
-        {
-            adminRole = new Role { Name = AdminAuthConstants.AdminRole };
-            db.Roles.Add(adminRole);
-            await db.SaveChangesAsync();
-        }
+        var adminRole = await EnsureRoleAsync(db, AdminAuthConstants.AdminRole);
+        var superAdminRole = await EnsureRoleAsync(db, AdminAuthConstants.SuperAdminRole);
 
-        var hasAdminUser = await db.UserRoles.AnyAsync(ur => ur.RoleId == adminRole.Id);
-        if (hasAdminUser)
+        var hasPrivilegedUser = await db.UserRoles.AnyAsync(ur =>
+            ur.RoleId == adminRole.Id || ur.RoleId == superAdminRole.Id);
+        if (hasPrivilegedUser)
             return;
 
         if (!environment.IsDevelopment())
         {
             Log.Warning(
-                "No admin user found. Assign the {Role} role to a user in PostgreSQL before using the admin UI.",
+                "No admin or super admin user found. Assign {SuperAdmin} or {Admin} in PostgreSQL before using the admin UI.",
+                AdminAuthConstants.SuperAdminRole,
                 AdminAuthConstants.AdminRole);
             return;
         }
@@ -43,9 +40,9 @@ public static class AdminRoleInitializer
             string.IsNullOrWhiteSpace(bootstrap.Password))
         {
             Log.Warning(
-                "No admin user found. Enable AdminAuth:Bootstrap in appsettings.Development.json " +
+                "No privileged admin user found. Enable AdminAuth:Bootstrap in appsettings.Development.json " +
                 "or assign the {Role} role to a user in the database.",
-                AdminAuthConstants.AdminRole);
+                AdminAuthConstants.SuperAdminRole);
             return;
         }
 
@@ -53,8 +50,8 @@ public static class AdminRoleInitializer
         var user = new User
         {
             UserName = bootstrap.Username.Trim(),
-            Name = "Administrator",
-            FullName = "Administrator",
+            Name = "Super Administrator",
+            FullName = "Super Administrator",
             IsActive = true,
             PasswordHash = hasher.Hash(bootstrap.Password)
         };
@@ -62,11 +59,23 @@ public static class AdminRoleInitializer
         db.Users.Add(user);
         await db.SaveChangesAsync();
 
-        db.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = adminRole.Id });
+        db.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = superAdminRole.Id });
         await db.SaveChangesAsync();
 
         Log.Warning(
-            "Bootstrap admin user '{Username}' was created. Disable AdminAuth:Bootstrap and change the password.",
+            "Bootstrap super admin user '{Username}' was created. Disable AdminAuth:Bootstrap and change the password.",
             user.UserName);
+    }
+
+    private static async Task<Role> EnsureRoleAsync(EsbDbContext db, string roleName)
+    {
+        var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == roleName);
+        if (role is not null)
+            return role;
+
+        role = new Role { Name = roleName };
+        db.Roles.Add(role);
+        await db.SaveChangesAsync();
+        return role;
     }
 }

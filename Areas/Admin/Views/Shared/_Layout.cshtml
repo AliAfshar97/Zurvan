@@ -33,6 +33,10 @@
         <a class="nav-link @(activeNav == "service-security" ? "active" : "")" asp-area="Admin" asp-controller="ServiceSecuritySchemes" asp-action="Index">Service Security</a>
 
         <div class="nav-section">Access</div>
+        @if (User.IsInRole(AdminAuthConstants.SuperAdminRole))
+        {
+            <a class="nav-link @(activeNav == "admin-users" ? "active" : "")" asp-area="Admin" asp-controller="AdminUsers" asp-action="Index">Admin Users</a>
+        }
         <a class="nav-link" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
         <a class="nav-link" asp-area="Admin" asp-controller="SubscriptionSchemas" asp-action="Index">Subscription Plans</a>
         <a class="nav-link" asp-area="Admin" asp-controller="UserSubscriptions" asp-action="Index">User Subscriptions</a>

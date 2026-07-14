@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NUlid;
+using Zurvan.Auth;
 using Zurvan.Cache;
 using Zurvan.Entities;
 using Zurvan.Repository.Admin;
@@ -159,6 +160,10 @@ public class UsersController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AssignRole(int userId, int roleId)
     {
+        var role = await repository.GetRoleByIdAsync(roleId);
+        if (role is not null && AdminAuthConstants.IsPrivilegedRole(role.Name))
+            return Forbid();
+
         var user = await repository.GetByIdAsync(userId);
         if (user is null) return NotFound();
 
@@ -171,6 +176,10 @@ public class UsersController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveRole(int userId, int roleId)
     {
+        var role = await repository.GetRoleByIdAsync(roleId);
+        if (role is not null && AdminAuthConstants.IsPrivilegedRole(role.Name))
+            return Forbid();
+
         var user = await repository.GetByIdAsync(userId);
         if (user is null) return NotFound();
 
