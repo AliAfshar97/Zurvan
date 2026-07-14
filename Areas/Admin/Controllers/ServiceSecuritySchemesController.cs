@@ -7,7 +7,7 @@ using Zurvan.ViewModels.Admin;
 namespace Zurvan.Areas.Admin.Controllers;
 
 [Area("Admin")]
-public class ServiceSecuritySchemesController(SecurityAdminRepository repository) : Controller
+public class ServiceSecuritySchemesController(SecurityAdminRepository repository) : AdminControllerBase
 {
     public async Task<IActionResult> Index()
     {

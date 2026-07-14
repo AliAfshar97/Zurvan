@@ -33,12 +33,27 @@
         <a class="nav-link @(activeNav == "service-security" ? "active" : "")" asp-area="Admin" asp-controller="ServiceSecuritySchemes" asp-action="Index">Service Security</a>
 
         <div class="nav-section">Access</div>
+        @if (User.IsInRole(AdminAuthConstants.SuperAdminRole))
+        {
+            <a class="nav-link @(activeNav == "admin-users" ? "active" : "")" asp-area="Admin" asp-controller="AdminUsers" asp-action="Index">Admin Users</a>
+        }
         <a class="nav-link" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
         <a class="nav-link" asp-area="Admin" asp-controller="SubscriptionSchemas" asp-action="Index">Subscription Plans</a>
         <a class="nav-link" asp-area="Admin" asp-controller="UserSubscriptions" asp-action="Index">User Subscriptions</a>
 
         <div class="nav-section">Customers</div>
-        <a class="nav-link" href="/Zurvan/portal/dashboard" target="_blank">Customer Portal</a>
+        <a class="nav-link" href="/Zurvan/portal" target="_blank">Customer Portal</a>
+
+        <div class="admin-sidebar-footer">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="admin-user">@User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value</div>
+                <form asp-area="Admin" asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-secondary btn-sm btn-block">Sign out</button>
+                </form>
+            }
+        </div>
     </aside>
 
     <main class="admin-main">

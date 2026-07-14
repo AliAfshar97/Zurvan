@@ -1,14 +1,14 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Zurvan.Auth;
 using Zurvan.Dto.Portal;
 using Zurvan.Service;
 
 namespace Zurvan.Areas.Portal.Controllers;
 
 [Area("Portal")]
-[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
+[Authorize(AuthenticationSchemes = PortalAuthConstants.Scheme)]
 public class DashboardController(PortalUsageService usageService) : Controller
 {
     public async Task<IActionResult> Index(DateTime? from, DateTime? to)

@@ -1,27 +1,40 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Zurvan.Cache;
+using Zurvan.Config;
 using Zurvan.Context;
 using Zurvan.Dto.Portal;
 
 namespace Zurvan.Service;
 
-public class PortalUsageService(EsbDbContext db)
+public class PortalUsageService(
+    EsbDbContext db,
+    ServiceCallStatsCache statsCache,
+    RedisCacheService redisCache,
+    IOptions<AppSettings> options)
 {
-    public async Task<UsageDashboardDto> GetDashboardAsync(int userId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    private readonly MonitoringCacheSetting _cacheSettings = options.Value.MonitoringCache ?? new MonitoringCacheSetting();
+
+    public Task<UsageDashboardDto> GetDashboardAsync(int userId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
     {
         var (rangeFrom, rangeTo) = NormalizeRange(from, to);
+        var cacheKey = $"stats:portal:dashboard:{userId}:{rangeFrom:yyyyMMdd}:{rangeTo:yyyyMMdd}";
 
-        var summary = await GetSummaryAsync(userId, rangeFrom, rangeTo, ct);
-        var daily = await GetDailyAsync(userId, rangeFrom, rangeTo, ct);
-        var byService = await GetByServiceAsync(userId, rangeFrom, rangeTo, ct);
-        var recent = await GetRecentCallsAsync(userId, 1, 20, ct);
-
-        return new UsageDashboardDto
+        return redisCache.GetOrSetAsync(cacheKey, async token =>
         {
-            Summary = summary,
-            Daily = daily,
-            ByService = byService,
-            RecentCalls = recent
-        };
+            var summary = await GetSummaryAsync(userId, rangeFrom, rangeTo, token);
+            var daily = await GetDailyAsync(userId, rangeFrom, rangeTo, token);
+            var byService = await GetByServiceAsync(userId, rangeFrom, rangeTo, token);
+            var recent = await GetRecentCallsAsync(userId, 1, 20, token);
+
+            return new UsageDashboardDto
+            {
+                Summary = summary,
+                Daily = daily,
+                ByService = byService,
+                RecentCalls = recent
+            };
+        }, TimeSpan.FromSeconds(_cacheSettings.PortalUsageSeconds), ct);
     }
 
     public async Task<UsageSummaryDto> GetSummaryAsync(int userId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
@@ -29,19 +42,35 @@ public class PortalUsageService(EsbDbContext db)
         var (rangeFrom, rangeTo) = NormalizeRange(from, to);
         var subscribedServiceIds = await GetSubscribedServiceIdsAsync(userId, ct);
 
-        var logs = db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
-            .Where(x => x.UserId == userId)
-            .Where(x => x.OccurredAt >= rangeFrom && x.OccurredAt < rangeTo);
+        int total;
+        int success;
+        int fail;
+        int avgLatency;
 
-        if (subscribedServiceIds.Count > 0)
-            logs = logs.Where(x => x.ServiceId == null || subscribedServiceIds.Contains(x.ServiceId.Value));
+        if (CanUseStatsCache(rangeFrom, rangeTo) && statsCache.IsAvailable)
+        {
+            var stats = await statsCache.GetUserStatsAsync(userId, rangeFrom, rangeTo, ct);
+            total = stats.Total;
+            success = stats.Success;
+            fail = stats.Fail;
+            avgLatency = stats.AvgLatencyMs;
+        }
+        else
+        {
+            var logs = db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+                .Where(x => x.UserId == userId)
+                .Where(x => x.OccurredAt >= rangeFrom && x.OccurredAt < rangeTo);
 
-        var total = await logs.CountAsync(ct);
-        var success = await logs.CountAsync(x => x.Outcome == "Success", ct);
-        var fail = total - success;
-        var avgLatency = total == 0
-            ? 0
-            : (int)await logs.AverageAsync(x => (double)x.ElapsedMs, ct);
+            if (subscribedServiceIds.Count > 0)
+                logs = logs.Where(x => x.ServiceId == null || subscribedServiceIds.Contains(x.ServiceId.Value));
+
+            total = await logs.CountAsync(ct);
+            success = await logs.CountAsync(x => x.Outcome == "Success", ct);
+            fail = total - success;
+            avgLatency = total == 0
+                ? 0
+                : (int)await logs.AverageAsync(x => (double)x.ElapsedMs, ct);
+        }
 
         var quota = await GetQuotaAsync(userId, rangeFrom, rangeTo, ct);
 
@@ -81,6 +110,27 @@ public class PortalUsageService(EsbDbContext db)
         if (summaries.Count > 0)
             return summaries;
 
+        if (CanUseStatsCache(rangeFrom, rangeTo) && statsCache.IsAvailable)
+        {
+            var days = new List<DailyUsageDto>();
+            for (var day = fromDate; day <= toDate; day = day.AddDays(1))
+            {
+                var dayStart = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+                var dayEnd = dayStart.AddDays(1);
+                var stats = await statsCache.GetUserStatsAsync(userId, dayStart, dayEnd, ct);
+                days.Add(new DailyUsageDto
+                {
+                    Date = day,
+                    TotalCalls = stats.Total,
+                    SuccessCount = stats.Success,
+                    FailCount = stats.Fail
+                });
+            }
+
+            if (days.Any(x => x.TotalCalls > 0))
+                return days;
+        }
+
         return await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
             .Where(x => x.UserId == userId)
             .Where(x => x.OccurredAt >= rangeFrom && x.OccurredAt < rangeTo)
@@ -99,6 +149,38 @@ public class PortalUsageService(EsbDbContext db)
     public async Task<IReadOnlyList<ServiceUsageDto>> GetByServiceAsync(int userId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
     {
         var (rangeFrom, rangeTo) = NormalizeRange(from, to);
+
+        if (CanUseStatsCache(rangeFrom, rangeTo) && statsCache.IsAvailable)
+        {
+            var stats = await statsCache.GetUserServiceStatsAsync(userId, rangeFrom, rangeTo, ct);
+            if (stats.Count > 0)
+            {
+                var serviceNames = await db.Services.AsNoTracking()
+                    .Where(s => stats.Keys.Contains(s.Id))
+                    .Select(s => new { s.Id, s.Name, s.Version })
+                    .ToListAsync(ct);
+
+                return stats
+                    .Select(x =>
+                    {
+                        var service = serviceNames.FirstOrDefault(s => s.Id == x.Key);
+                        var total = x.Value.Total;
+                        var fail = x.Value.Fail;
+                        return new ServiceUsageDto
+                        {
+                            ServiceId = x.Key,
+                            ServiceName = service?.Name ?? "-",
+                            ServiceVersion = service?.Version ?? "-",
+                            TotalCalls = total,
+                            FailCount = fail,
+                            FailRate = total == 0 ? 0 : Math.Round(fail * 100.0 / total, 1),
+                            AvgLatencyMs = x.Value.AvgLatencyMs
+                        };
+                    })
+                    .OrderByDescending(x => x.TotalCalls)
+                    .ToList();
+            }
+        }
 
         var rows = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
             .Where(x => x.UserId == userId)
@@ -160,10 +242,18 @@ public class PortalUsageService(EsbDbContext db)
             .Include(x => x.SubscriptionSchema)
             .SumAsync(x => (long)x.SubscriptionSchema.Count, ct);
 
-        var used = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
-            .Where(x => x.UserId == userId)
-            .Where(x => x.OccurredAt >= rangeFrom && x.OccurredAt < rangeTo)
-            .CountAsync(ct);
+        int used;
+        if (CanUseStatsCache(rangeFrom, rangeTo) && statsCache.IsAvailable)
+        {
+            used = (await statsCache.GetUserStatsAsync(userId, rangeFrom, rangeTo, ct)).Total;
+        }
+        else
+        {
+            used = await db.ServiceCallLogs.AsNoTracking().WhereGatewayApiCalls()
+                .Where(x => x.UserId == userId)
+                .Where(x => x.OccurredAt >= rangeFrom && x.OccurredAt < rangeTo)
+                .CountAsync(ct);
+        }
 
         return new QuotaDto
         {
@@ -180,6 +270,9 @@ public class PortalUsageService(EsbDbContext db)
             .Select(x => x.ServiceId)
             .ToListAsync(ct);
     }
+
+    private static bool CanUseStatsCache(DateTime rangeFrom, DateTime rangeTo) =>
+        rangeTo > rangeFrom && (rangeTo - rangeFrom).TotalHours <= 26;
 
     private static (DateTime From, DateTime To) NormalizeRange(DateTime? from, DateTime? to)
     {

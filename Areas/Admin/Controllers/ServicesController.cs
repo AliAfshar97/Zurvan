@@ -12,7 +12,7 @@ namespace Zurvan.Areas.Admin.Controllers;
 public class ServicesController(
     ServiceAdminRepository repository,
     SecurityAdminRepository securityRepository,
-    RedisCacheService cache) : Controller
+    RedisCacheService cache) : AdminControllerBase
 {
     public async Task<IActionResult> Index()
     {
