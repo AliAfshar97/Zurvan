@@ -2,13 +2,16 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zurvan.Auth;
+using Zurvan.Security;
 using Zurvan.Service;
 using Zurvan.ViewModels.Admin;
 
 namespace Zurvan.Areas.Admin.Controllers;
 
 [Area("Admin")]
-public class AccountController(AdminAuthService adminAuth) : Controller
+public class AccountController(
+    AdminAuthService adminAuth,
+    ICaptchaService captcha) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
@@ -19,6 +22,8 @@ public class AccountController(AdminAuthService adminAuth) : Controller
             return RedirectToLocal(returnUrl);
 
         ViewData["ReturnUrl"] = returnUrl;
+        captcha.SetLoginViewData(ViewData);
+        await captcha.PrepareAsync(HttpContext, ViewData);
         return View(new AdminLoginViewModel());
     }
 
@@ -27,8 +32,20 @@ public class AccountController(AdminAuthService adminAuth) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(AdminLoginViewModel model, string? returnUrl = null)
     {
+        captcha.SetLoginViewData(ViewData);
+
         if (!ModelState.IsValid)
+        {
+            await captcha.PrepareAsync(HttpContext, ViewData);
             return View(model);
+        }
+
+        if (!await captcha.ValidateAsync(HttpContext.Request))
+        {
+            ModelState.AddModelError("Captcha", "Please complete the CAPTCHA verification.");
+            await captcha.PrepareAsync(HttpContext, ViewData);
+            return View(model);
+        }
 
         var result = await adminAuth.SignInAsync(HttpContext, model.Username, model.Password);
         if (result.IsLockedOut)
@@ -36,12 +53,14 @@ public class AccountController(AdminAuthService adminAuth) : Controller
             ModelState.AddModelError(
                 string.Empty,
                 $"Too many failed attempts. Try again in {result.LockoutMinutes} minutes.");
+            await captcha.PrepareAsync(HttpContext, ViewData);
             return View(model);
         }
 
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Invalid username or password.");
+            await captcha.PrepareAsync(HttpContext, ViewData);
             return View(model);
         }
 
