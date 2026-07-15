@@ -204,8 +204,9 @@ public class Program
         services.AddTransient<LoggingHandler>();
         services.AddMemoryCache();
         services.AddScoped<AdminAuthService>();
+        services.AddScoped<ICaptchaService, CaptchaService>();
 
-        services.AddHttpContextAccessor();
+            services.AddHttpContextAccessor();
         services.AddScoped<IAuditUserContext, AuditUserContext>();
 
         // Sql Server DbContext

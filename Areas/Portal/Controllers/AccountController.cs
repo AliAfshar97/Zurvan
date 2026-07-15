@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zurvan.Auth;
 using Zurvan.Repository;
+using Zurvan.Security;
 using Zurvan.Security.PasswordHashing;
 using Zurvan.ViewModels.Portal;
 
@@ -12,7 +13,8 @@ namespace Zurvan.Areas.Portal.Controllers;
 [Area("Portal")]
 public class AccountController(
     UserRepository userRepository,
-    IPasswordHasher passwordHasher) : Controller
+    IPasswordHasher passwordHasher,
+    ICaptchaService captcha) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
@@ -23,6 +25,8 @@ public class AccountController(
             return RedirectToLocal(returnUrl);
 
         ViewData["ReturnUrl"] = returnUrl;
+        captcha.SetLoginViewData(ViewData);
+        await captcha.PrepareAsync(HttpContext, ViewData);
         return View(new PortalLoginViewModel());
     }
 
@@ -31,13 +35,26 @@ public class AccountController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(PortalLoginViewModel model, string? returnUrl = null)
     {
+        captcha.SetLoginViewData(ViewData);
+
         if (!ModelState.IsValid)
+        {
+            await captcha.PrepareAsync(HttpContext, ViewData);
             return View(model);
+        }
+
+        if (!await captcha.ValidateAsync(HttpContext.Request))
+        {
+            ModelState.AddModelError("Captcha", "Please complete the CAPTCHA verification.");
+            await captcha.PrepareAsync(HttpContext, ViewData);
+            return View(model);
+        }
 
         var user = await userRepository.GetUserByUsername(model.Username);
         if (user is null || !user.IsActive || !passwordHasher.Verify(model.Password, user.PasswordHash))
         {
             ModelState.AddModelError(string.Empty, "Invalid username or password.");
+            await captcha.PrepareAsync(HttpContext, ViewData);
             return View(model);
         }
 
