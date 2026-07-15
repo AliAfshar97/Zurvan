@@ -127,6 +127,10 @@
     margin-bottom: 1rem;
 }
 
+.captcha-field {
+    margin-top: 0.75rem;
+}
+
 .login-footer {
     margin-top: 1.25rem;
     text-align: center;

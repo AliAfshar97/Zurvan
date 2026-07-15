@@ -9,6 +9,7 @@
     public CacheSetting CacheSetting { get; set; }
     public MonitoringCacheSetting MonitoringCache { get; set; }
     public AdminAuthSettings AdminAuth { get; set; }
+    public CaptchaSettings Captcha { get; set; }
     public Redis Redis { get; set; }
 }
 

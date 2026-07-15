@@ -1,0 +1,19 @@
+@if (ViewData["CaptchaEnabled"] as bool? == true)
+{
+    <div class="captcha-field">
+        @if (string.Equals(ViewData["CaptchaProvider"] as string, "Local", StringComparison.OrdinalIgnoreCase))
+        {
+            <label for="captcha_answer">@(ViewData["LocalCaptchaQuestion"])</label>
+            <input id="captcha_answer" name="captcha_answer" class="form-control" autocomplete="off" inputmode="numeric" />
+        }
+        else if (ViewData["CaptchaSiteKey"] is string siteKey)
+        {
+            <div class="g-recaptcha" data-sitekey="@siteKey"></div>
+        }
+
+        @if (ViewData.ModelState.TryGetValue("Captcha", out var captchaState) && captchaState.Errors.Count > 0)
+        {
+            <div class="validation-summary">@captchaState.Errors[0].ErrorMessage</div>
+        }
+    </div>
+}
